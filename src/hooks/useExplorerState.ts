@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { KARU_MAP, KNOWLEDGE_GRAPH, PLACE_MAP, POEM_MAP } from '../data/corpus';
 import type {
@@ -76,104 +78,137 @@ export function resolveNodeId(raw: string | null): string | null {
   return raw && Object.hasOwn(KNOWLEDGE_GRAPH.nodeMap, raw) ? raw : null;
 }
 
-function createInitialState(): ExplorerState {
-  const url =
-    typeof window !== 'undefined'
-      ? parseUrlState(window.location.search)
-      : parseUrlState('');
+interface InternalExplorerStore {
+  hydrated: boolean;
+  state: ExplorerState;
+}
+
+function createInitialStore(): InternalExplorerStore {
+  const url = parseUrlState('');
   const node = resolveNodeId(url.node);
   return {
-    viewMode: url.view,
-    selectedNodeId: node,
-    era: url.era,
-    lens: url.lens,
-    timeOverride: url.time,
-    activeThinai: resolveThinaiForNode(node) ?? 'kurinji',
-    activeDrawer: url.panel,
-    dockCollapsed: false,
-    highlightedPathIds: [],
-    pendingFocusId: null,
+    hydrated: false,
+    state: {
+      viewMode: url.view,
+      selectedNodeId: node,
+      era: url.era,
+      lens: url.lens,
+      timeOverride: url.time,
+      activeThinai: resolveThinaiForNode(node) ?? 'kurinji',
+      activeDrawer: url.panel,
+      dockCollapsed: false,
+      highlightedPathIds: [],
+      pendingFocusId: null,
+    },
   };
 }
 
-function reducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
+function reducer(
+  store: InternalExplorerStore,
+  action: ExplorerAction,
+): InternalExplorerStore {
+  const { state } = store;
   switch (action.type) {
     case 'selectNode': {
-      if (!KNOWLEDGE_GRAPH.nodeMap[action.nodeId]) return state;
+      if (!KNOWLEDGE_GRAPH.nodeMap[action.nodeId]) return store;
       const thinai = resolveThinaiForNode(action.nodeId);
       return {
-        ...state,
-        selectedNodeId: action.nodeId,
-        activeThinai: thinai ?? state.activeThinai,
-        pendingFocusId: null,
-        // A node folio and a scholarly panel never stack as two modals.
-        activeDrawer: 'none',
+        ...store,
+        state: {
+          ...state,
+          selectedNodeId: action.nodeId,
+          activeThinai: thinai ?? state.activeThinai,
+          pendingFocusId: null,
+          // A node folio and a scholarly panel never stack as two modals.
+          activeDrawer: 'none',
+        },
       };
     }
     case 'clearSelection':
-      return { ...state, selectedNodeId: null };
+      return { ...store, state: { ...state, selectedNodeId: null } };
     case 'setView':
       return {
-        ...state,
-        viewMode: action.view,
-        highlightedPathIds:
-          action.view === 'graph' ? state.highlightedPathIds : [],
+        ...store,
+        state: {
+          ...state,
+          viewMode: action.view,
+          highlightedPathIds:
+            action.view === 'graph' ? state.highlightedPathIds : [],
+        },
       };
     case 'focusInView':
       return {
-        ...state,
-        viewMode: action.view,
-        pendingFocusId: action.nodeId,
-        highlightedPathIds:
-          action.view === 'graph' ? state.highlightedPathIds : [],
+        ...store,
+        state: {
+          ...state,
+          viewMode: action.view,
+          pendingFocusId: action.nodeId,
+          highlightedPathIds:
+            action.view === 'graph' ? state.highlightedPathIds : [],
+        },
       };
     case 'setEra':
-      return { ...state, era: action.era };
+      return { ...store, state: { ...state, era: action.era } };
     case 'setLens':
-      return { ...state, lens: action.lens };
+      return { ...store, state: { ...state, lens: action.lens } };
     case 'setTime':
-      return { ...state, timeOverride: action.time };
+      return { ...store, state: { ...state, timeOverride: action.time } };
     case 'setThinai':
-      return { ...state, activeThinai: action.thinai };
+      return { ...store, state: { ...state, activeThinai: action.thinai } };
     case 'openDrawer':
       return {
-        ...state,
-        activeDrawer: action.drawer,
-        // Only one scholarly panel at a time keeps mobile sheets usable.
-        pendingFocusId: null,
+        ...store,
+        state: {
+          ...state,
+          activeDrawer: action.drawer,
+          // Only one scholarly panel at a time keeps mobile sheets usable.
+          pendingFocusId: null,
+        },
       };
     case 'toggleDock':
-      return { ...state, dockCollapsed: !state.dockCollapsed };
+      return {
+        ...store,
+        state: { ...state, dockCollapsed: !state.dockCollapsed },
+      };
     case 'setHighlightedPath':
-      return { ...state, highlightedPathIds: action.ids };
+      return {
+        ...store,
+        state: { ...state, highlightedPathIds: action.ids },
+      };
     case 'consumePendingFocus':
       return state.pendingFocusId === null
-        ? state
-        : { ...state, pendingFocusId: null };
+        ? store
+        : { ...store, state: { ...state, pendingFocusId: null } };
     case 'resetView':
       return {
-        ...state,
-        timeOverride: 'auto',
-        highlightedPathIds: [],
-        pendingFocusId: null,
+        ...store,
+        state: {
+          ...state,
+          timeOverride: 'auto',
+          highlightedPathIds: [],
+          pendingFocusId: null,
+        },
       };
     case 'restore': {
       const node = resolveNodeId(action.url.node);
       return {
-        ...state,
-        viewMode: action.url.view,
-        selectedNodeId: node,
-        era: action.url.era,
-        lens: action.url.lens,
-        timeOverride: action.url.time,
-        activeDrawer: action.url.panel,
-        activeThinai: resolveThinaiForNode(node) ?? state.activeThinai,
-        pendingFocusId: null,
-        highlightedPathIds: [],
+        hydrated: true,
+        state: {
+          ...state,
+          viewMode: action.url.view,
+          selectedNodeId: node,
+          era: action.url.era,
+          lens: action.url.lens,
+          timeOverride: action.url.time,
+          activeDrawer: action.url.panel,
+          activeThinai: resolveThinaiForNode(node) ?? state.activeThinai,
+          pendingFocusId: null,
+          highlightedPathIds: [],
+        },
       };
     }
     default:
-      return state;
+      return store;
   }
 }
 
@@ -185,15 +220,17 @@ export function useExplorerState(): {
   state: ExplorerState;
   actions: ExplorerActions;
 } {
-  const [state, dispatch] = useReducer(
-    reducer,
-    undefined,
-    createInitialState,
-  );
+  const [store, dispatch] = useReducer(reducer, undefined, createInitialStore);
+  const { state, hydrated } = store;
   const hasSyncedUrl = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    dispatch({ type: 'restore', url: parseUrlState(window.location.search) });
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return;
     const query = serializeUrlState({
       view: state.viewMode,
       node: state.selectedNodeId,
@@ -214,6 +251,7 @@ export function useExplorerState(): {
     }
     hasSyncedUrl.current = true;
   }, [
+    hydrated,
     state.viewMode,
     state.selectedNodeId,
     state.era,

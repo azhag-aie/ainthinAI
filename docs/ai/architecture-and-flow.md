@@ -4,18 +4,17 @@ Client-only SPA. No server tier, auth, database, or external API at runtime. All
 
 ## Layer flow
 ```
-index.html
-  -> src/main.tsx:createRoot
-     -> ui/Toast.tsx:ToastProvider
-        -> src/App.tsx:App
-           -> hooks/useExplorerState.ts:useExplorerState   [nav state + URL/history]
-           -> components/three/Viewport3D.tsx:Viewport3D    [lazy + Suspense + memo(forwardRef)]
-                -> three/terrainBuilder.ts:buildTamilakamTerrainScene
-                -> three/graphBuilder.ts:buildKnowledgeGraphScene
-                -> engine/terrainMath.ts   [lat/lng <-> world, coasts, elevation]
-           -> components/*Drawer.tsx                       [scholarly panels]
-           -> components/verse/PoemFolio.tsx               [poem folio body]
-              -> engine/* (pure) -> data/* (static)
+app/layout.tsx (metadata, fonts, theme-init.js, Providers)
+  -> app/page.tsx
+     -> src/App.tsx:App ('use client')
+        -> hooks/useExplorerState.ts:useExplorerState   [SSR-safe mount restore + URL/history]
+        -> components/three/Viewport3D.tsx:Viewport3D    [lazy + Suspense + memo(forwardRef)]
+             -> three/terrainBuilder.ts:buildTamilakamTerrainScene
+             -> three/graphBuilder.ts:buildKnowledgeGraphScene
+             -> engine/terrainMath.ts   [lat/lng <-> world, coasts, elevation]
+        -> components/*Drawer.tsx                       [scholarly panels]
+        -> components/verse/PoemFolio.tsx               [poem folio body]
+           -> engine/* (pure) -> data/* (static)
 ```
 
 ## Render / interaction loop

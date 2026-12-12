@@ -12,9 +12,9 @@ export interface SegmentedItem<T extends string> {
 }
 
 export interface SegmentedControlProps<T extends string> {
-  items: SegmentedItem<T>[];
+  items: SegmentedItem<NoInfer<T>>[];
   value: T;
-  onChange: (value: T) => void;
+  onChange: (value: NoInfer<T>) => void;
   ariaLabel: string;
   size?: 'sm' | 'md';
   /** `ink` for filter bars, `accent` for primary view switchers. */

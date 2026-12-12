@@ -1,3 +1,5 @@
+'use client';
+
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface ErrorBoundaryProps {
@@ -48,7 +50,7 @@ export class ErrorBoundary extends Component<
             {this.props.region ?? 'This view'} failed to render
           </h2>
           <p className="mt-2 text-sm text-ink-muted">
-            {import.meta.env.DEV && error.message
+            {process.env.NODE_ENV === 'development' && error.message
               ? error.message
               : 'An unexpected rendering error occurred. Try reloading this view.'}
           </p>

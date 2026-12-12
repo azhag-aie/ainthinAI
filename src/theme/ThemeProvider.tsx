@@ -1,3 +1,5 @@
+'use client';
+
 import {
   createContext,
   useCallback,
@@ -100,18 +102,20 @@ export function useTheme(): ThemeContextValue {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState<ThemePreference>(
-    detectThemePreference,
-  );
-  const [systemDark, setSystemDark] = useState<boolean>(getSystemPrefersDark);
+  const [preference, setPreference] = useState<ThemePreference>('system');
+  const [systemDark, setSystemDark] = useState<boolean>(false);
+  const [hasHydrated, setHasHydrated] = useState<boolean>(false);
 
   useEffect(() => {
+    setPreference(detectThemePreference());
+    setSystemDark(getSystemPrefersDark());
+    setHasHydrated(true);
+
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => setSystemDark(mql.matches);
-    handleChange();
     mql.addEventListener('change', handleChange);
     return () => mql.removeEventListener('change', handleChange);
   }, []);
@@ -119,13 +123,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const resolvedTheme = resolveTheme(preference, systemDark);
 
   useEffect(() => {
+    if (!hasHydrated) return;
     applyThemeToDocument(preference, resolvedTheme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, preference);
     } catch {
       // Persistence is best-effort; theme switching still works in memory.
     }
-  }, [preference, resolvedTheme]);
+  }, [hasHydrated, preference, resolvedTheme]);
 
   const setTheme = useCallback((next: ThemePreference) => {
     setPreference(next);

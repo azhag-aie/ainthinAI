@@ -1,3 +1,5 @@
+'use client';
+
 import {
   useCallback,
   useEffect,
@@ -31,11 +33,18 @@ export function detectLocale(): Locale {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(detectLocale);
+  const [locale, setLocaleState] = useState<Locale>('en');
+  const [hasHydrated, setHasHydrated] = useState<boolean>(false);
+
+  useEffect(() => {
+    setLocaleState(detectLocale());
+    setHasHydrated(true);
+  }, []);
 
   // Keep the document language (fonts, hyphenation, screen readers) in sync
-  // and persist the choice immediately.
+  // and persist the choice immediately after hydration.
   useEffect(() => {
+    if (!hasHydrated) return;
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
       document.documentElement.dataset.locale = locale;
@@ -45,7 +54,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {
       // Persistence is best-effort; the switcher still works this session.
     }
-  }, [locale]);
+  }, [hasHydrated, locale]);
 
   const setLocale = useCallback((next: Locale) => setLocaleState(next), []);
 

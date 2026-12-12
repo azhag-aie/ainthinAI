@@ -1,4 +1,8 @@
 node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
 build/
 dist/
 coverage/
@@ -6,3 +10,8 @@ coverage/
 .DS_Store
 *.log
 .env*
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
