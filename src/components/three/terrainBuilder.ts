@@ -34,6 +34,7 @@ export interface TerrainSceneBundle {
   hitMeshes: THREE.Object3D[];
   polityGroup: THREE.Group;
   updateEra: (era: EraMode) => void;
+  prewarmAlternateEra: () => void;
   highlightSelected: (selectedId: string | null) => void;
   updateTheme: (theme: ThemeId) => void;
   dispose: () => void;
@@ -485,6 +486,7 @@ export function buildTamilakamTerrainScene(
   };
 
   const eraSurfaces: Partial<Record<EraMode, EraSurfaceCache>> = {};
+  let activeEra: EraMode = initialEra;
 
   const groundMarkers = (era: EraMode) => {
     // Update marker Y grounding cleanly while keeping lat/lng horizontally FIXED
@@ -501,6 +503,7 @@ export function buildTamilakamTerrainScene(
   };
 
   const updateEra = (era: EraMode) => {
+    activeEra = era;
     let surface = eraSurfaces[era];
     if (!surface) {
       surface = computeEraSurface(era);
@@ -524,6 +527,19 @@ export function buildTamilakamTerrainScene(
     (paleoContourModern.material as THREE.LineBasicMaterial).opacity =
       era === 'modern' ? 0.85 : 0.3;
     polityGroup.visible = era === 'early-sangam';
+  };
+
+  const prewarmAlternateEra = () => {
+    const otherEra: EraMode = activeEra === 'early-sangam' ? 'modern' : 'early-sangam';
+    if (eraSurfaces[otherEra]) return;
+    eraSurfaces[otherEra] = computeEraSurface(otherEra);
+    const activeSurf = eraSurfaces[activeEra];
+    if (activeSurf) {
+      for (let i = 0; i < posAttr.count; i++) {
+        posArr[i * 3 + 1] = activeSurf.heights[i];
+      }
+      normalArr.set(activeSurf.normals);
+    }
   };
 
   const highlightSelected = (selectedId: string | null) => {
@@ -587,6 +603,7 @@ export function buildTamilakamTerrainScene(
     hitMeshes,
     polityGroup,
     updateEra,
+    prewarmAlternateEra,
     highlightSelected,
     updateTheme,
     dispose,

@@ -66,6 +66,21 @@ function getSystemPrefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+let cachedThemeColorMeta: HTMLMetaElement | null | undefined;
+let currentResolvedTheme: ThemeId = 'paper';
+const themeListeners = new Set<(theme: ThemeId) => void>();
+
+export function getCurrentTheme(): ThemeId {
+  return currentResolvedTheme;
+}
+
+export function subscribeTheme(listener: (theme: ThemeId) => void): () => void {
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+  };
+}
+
 function applyThemeToDocument(
   preference: ThemePreference,
   resolved: ThemeId,
@@ -77,9 +92,12 @@ function applyThemeToDocument(
   root.dataset.themePreference = preference;
   root.style.colorScheme = meta.isDark ? 'dark' : 'light';
 
-  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', meta.themeColor);
+  if (cachedThemeColorMeta === undefined) {
+    cachedThemeColorMeta =
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  }
+  if (cachedThemeColorMeta) {
+    cachedThemeColorMeta.setAttribute('content', meta.themeColor);
   }
 }
 
@@ -124,7 +142,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hasHydrated) return;
+    currentResolvedTheme = resolvedTheme;
     applyThemeToDocument(preference, resolvedTheme);
+    for (const listener of themeListeners) {
+      listener(resolvedTheme);
+    }
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, preference);
     } catch {

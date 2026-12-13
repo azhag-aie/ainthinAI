@@ -17,51 +17,31 @@ import { FLAGSHIP_POEMS, PLACE_MAP, POEM_MAP } from './data/corpus';
 import type { LintReport } from './data/types';
 import { PanSoundscapeEngine } from './engine/panAudio';
 import { lintCorpus } from './engine/poeticLinter';
+import {
+  loadAnalyticsDrawer,
+  loadArchiveTableView,
+  loadAudioDrawer,
+  loadLinterDrawer,
+  loadSearchDrawer,
+  loadSettingsDrawer,
+  loadVerseDrawer,
+  loadViewport3D,
+  prefetchVerse,
+  scheduleIdle,
+} from './engine/prefetch';
 import { useExplorerState } from './hooks/useExplorerState';
 import { useI18n } from './i18n';
 
 // The Three.js viewport, archive table, and scholarly drawers split into
 // on-demand chunks so initial page load only parses the active explorer shell.
-const Viewport3D = lazy(() =>
-  import('./components/three/Viewport3D').then((module) => ({
-    default: module.Viewport3D,
-  })),
-);
-const ArchiveTableView = lazy(() =>
-  import('./components/ArchiveTableView').then((module) => ({
-    default: module.ArchiveTableView,
-  })),
-);
-const SearchDrawer = lazy(() =>
-  import('./components/SearchDrawer').then((module) => ({
-    default: module.SearchDrawer,
-  })),
-);
-const LinterDrawer = lazy(() =>
-  import('./components/LinterDrawer').then((module) => ({
-    default: module.LinterDrawer,
-  })),
-);
-const AnalyticsDrawer = lazy(() =>
-  import('./components/AnalyticsDrawer').then((module) => ({
-    default: module.AnalyticsDrawer,
-  })),
-);
-const AudioDrawer = lazy(() =>
-  import('./components/AudioDrawer').then((module) => ({
-    default: module.AudioDrawer,
-  })),
-);
-const SettingsDrawer = lazy(() =>
-  import('./components/SettingsDrawer').then((module) => ({
-    default: module.SettingsDrawer,
-  })),
-);
-const VerseDrawer = lazy(() =>
-  import('./components/VerseDrawer').then((module) => ({
-    default: module.VerseDrawer,
-  })),
-);
+const Viewport3D = lazy(loadViewport3D);
+const ArchiveTableView = lazy(loadArchiveTableView);
+const SearchDrawer = lazy(loadSearchDrawer);
+const LinterDrawer = lazy(loadLinterDrawer);
+const AnalyticsDrawer = lazy(loadAnalyticsDrawer);
+const AudioDrawer = lazy(loadAudioDrawer);
+const SettingsDrawer = lazy(loadSettingsDrawer);
+const VerseDrawer = lazy(loadVerseDrawer);
 
 let cachedLintReport: LintReport | null = null;
 function getFlagshipLintReport(): LintReport {
@@ -121,9 +101,11 @@ export default function App() {
         : APP_TITLE;
   }, [state.selectedNodeId]);
 
-  // Dispose audio engine on unmount if created
+  // Dispose audio engine on unmount if created; warm up VerseDrawer when idle
   useEffect(() => {
+    const cancelIdle = scheduleIdle(() => prefetchVerse());
     return () => {
+      cancelIdle();
       audioRef.current?.dispose();
       audioRef.current = null;
     };

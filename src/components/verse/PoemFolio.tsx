@@ -139,8 +139,8 @@ export function PoemFolioBody({
         </dl>
       </section>
 
-      {/* Mutalporul, Karupporul, Uripporul Matrix */}
-      <section className="border-t border-divider pt-4">
+      {/* Mutualporul/Structure */}
+      <section className="cv-section border-t border-divider pt-4">
         <h3 className="text-xs font-semibold text-ink-muted">
           {t('folio.poeticStructure')}
         </h3>
@@ -195,7 +195,7 @@ export function PoemFolioBody({
 
       {/* Indirect Meaning: Ullurai Uvamam vs Iraicchi */}
       {(poem.ullurai || poem.iraicchi) && (
-        <section className="space-y-3 border-t border-divider pt-4">
+        <section className="cv-section space-y-3 border-t border-divider pt-4">
           {poem.ullurai && (
             <div className="border border-line bg-surface p-3.5">
               <div className="text-xs font-semibold text-ink">
@@ -237,7 +237,7 @@ export function PoemFolioBody({
       )}
 
       {/* Strict Textual Provenance: Attested Places vs Archetypal Camera Anchor */}
-      <section className="border-t border-divider pt-4">
+      <section className="cv-section border-t border-divider pt-4">
         <h3 className="text-xs font-semibold text-ink-muted">
           {t('folio.provenance')}
         </h3>
@@ -286,7 +286,7 @@ export function PoemFolioBody({
 
       {/* Semantic Resonance Links */}
       {poem.resonatesWith.length > 0 && (
-        <section className="border-t border-divider pt-4">
+        <section className="cv-section border-t border-divider pt-4">
           <h3 className="text-xs font-semibold text-ink-muted">
             {t('folio.resonance')}
           </h3>

@@ -2,10 +2,12 @@ export {
   THEME_STORAGE_KEY,
   ThemeProvider,
   detectThemePreference,
+  getCurrentTheme,
   getNextTheme,
   isThemeId,
   isThemePreference,
   resolveTheme,
+  subscribeTheme,
   useTheme,
   type ThemeContextValue,
 } from './ThemeProvider';

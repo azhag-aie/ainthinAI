@@ -106,6 +106,7 @@ export function buildKnowledgeGraphScene(
   let lastLens: GraphLens = 'literal';
   let lastSelectedId: string | null = null;
   let lastPathIds: string[] = [];
+  let instancesInitialized = false;
 
   const root = new THREE.Group();
   root.name = 'AinthinaiGraphRoot';
@@ -236,11 +237,46 @@ export function buildKnowledgeGraphScene(
   const cPath = new THREE.Color(palette.edgePath);
   const tmpColor = new THREE.Color();
 
-  const updateLens = (
+  const updateNodeInstance = (
+    nodeId: string,
+    isSelected: boolean,
+    isInPath: boolean,
+  ) => {
+    const info = nodeToInstance.get(nodeId);
+    if (!info) return;
+    const baseScale = getNodeScale(info.node);
+    const scaleMul = isSelected ? 1.48 : isInPath ? 1.3 : 1.0;
+
+    dummy.position.set(
+      info.node.position[0],
+      info.node.position[1],
+      info.node.position[2],
+    );
+    dummy.rotation.set(0, (info.index * 0.7) % (Math.PI * 2), 0);
+    dummy.scale.setScalar(baseScale * scaleMul);
+    dummy.updateMatrix();
+    info.mesh.setMatrixAt(info.index, dummy.matrix);
+
+    tmpColor.set(
+      isSelected
+        ? palette.selection
+        : isInPath
+          ? palette.pathNode
+          : getNodeColorHex(info.node, palette),
+    );
+    info.mesh.setColorAt(info.index, tmpColor);
+    info.mesh.instanceMatrix.needsUpdate = true;
+    if (info.mesh.instanceColor) info.mesh.instanceColor.needsUpdate = true;
+  };
+
+  const applyLensInternal = (
     lens: GraphLens,
     selectedNodeId: string | null,
-    highlightedPathIds: string[] = [],
+    highlightedPathIds: string[],
+    forceAllInstances: boolean,
   ) => {
+    const prevSelectedId = lastSelectedId;
+    const prevHadPath = lastPathIds.length > 0;
     lastLens = lens;
     lastSelectedId = selectedNodeId;
     lastPathIds = highlightedPathIds;
@@ -283,37 +319,43 @@ export function buildKnowledgeGraphScene(
     });
     colAttr.needsUpdate = true;
 
-    // Emphasize selected node & active lens participants via instance scaling/tint
-    const pathSet = hasPath ? new Set(highlightedPathIds) : null;
-    for (const [nodeId, info] of nodeToInstance.entries()) {
-      const isSelected = nodeId === selectedNodeId;
-      const isInPath = pathSet ? pathSet.has(nodeId) : false;
-      const baseScale = getNodeScale(info.node);
-      const scaleMul = isSelected ? 1.48 : isInPath ? 1.3 : 1.0;
+    // Emphasize selected node & active lens participants; diff O(1) when no path is active
+    if (!instancesInitialized || forceAllInstances || hasPath || prevHadPath) {
+      instancesInitialized = true;
+      const pathSet = hasPath ? new Set(highlightedPathIds) : null;
+      for (const [nodeId, info] of nodeToInstance.entries()) {
+        const isSelected = nodeId === selectedNodeId;
+        const isInPath = pathSet ? pathSet.has(nodeId) : false;
+        const baseScale = getNodeScale(info.node);
+        const scaleMul = isSelected ? 1.48 : isInPath ? 1.3 : 1.0;
 
-      dummy.position.set(
-        info.node.position[0],
-        info.node.position[1],
-        info.node.position[2],
-      );
-      dummy.rotation.set(0, (info.index * 0.7) % (Math.PI * 2), 0);
-      dummy.scale.setScalar(baseScale * scaleMul);
-      dummy.updateMatrix();
-      info.mesh.setMatrixAt(info.index, dummy.matrix);
+        dummy.position.set(
+          info.node.position[0],
+          info.node.position[1],
+          info.node.position[2],
+        );
+        dummy.rotation.set(0, (info.index * 0.7) % (Math.PI * 2), 0);
+        dummy.scale.setScalar(baseScale * scaleMul);
+        dummy.updateMatrix();
+        info.mesh.setMatrixAt(info.index, dummy.matrix);
 
-      tmpColor.set(
-        isSelected
-          ? palette.selection
-          : isInPath
-            ? palette.pathNode
-            : getNodeColorHex(info.node, palette),
-      );
-      info.mesh.setColorAt(info.index, tmpColor);
-    }
+        tmpColor.set(
+          isSelected
+            ? palette.selection
+            : isInPath
+              ? palette.pathNode
+              : getNodeColorHex(info.node, palette),
+        );
+        info.mesh.setColorAt(info.index, tmpColor);
+      }
 
-    for (const inst of instancedMeshes) {
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      for (const inst of instancedMeshes) {
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      }
+    } else if (prevSelectedId !== selectedNodeId) {
+      if (prevSelectedId) updateNodeInstance(prevSelectedId, false, false);
+      if (selectedNodeId) updateNodeInstance(selectedNodeId, true, false);
     }
 
     if (selectedNodeId && KNOWLEDGE_GRAPH.nodeMap[selectedNodeId]) {
@@ -323,6 +365,14 @@ export function buildKnowledgeGraphScene(
     } else {
       selectionHalo.visible = false;
     }
+  };
+
+  const updateLens = (
+    lens: GraphLens,
+    selectedNodeId: string | null,
+    highlightedPathIds: string[] = [],
+  ) => {
+    applyLensInternal(lens, selectedNodeId, highlightedPathIds, false);
   };
 
   const updateTheme = (theme: ThemeId) => {
@@ -336,7 +386,7 @@ export function buildKnowledgeGraphScene(
     cLiteral.set(palette.edgeLiteral);
     cMuted.set(palette.edgeMuted);
     cPath.set(palette.edgePath);
-    updateLens(lastLens, lastSelectedId, lastPathIds);
+    applyLensInternal(lastLens, lastSelectedId, lastPathIds, true);
   };
 
   const getNodeWorldPosition = (nodeId: string): THREE.Vector3 | null => {

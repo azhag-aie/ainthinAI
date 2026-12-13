@@ -199,8 +199,8 @@ export function ArchiveTableView({
                       key={poem.id}
                       className={
                         isSelected
-                          ? 'bg-surface-folio'
-                          : 'transition-colors hover:bg-surface'
+                          ? 'cv-row bg-surface-folio'
+                          : 'cv-row transition-colors hover:bg-surface'
                       }
                     >
                       <td className="px-4 py-3">
@@ -289,7 +289,7 @@ export function ArchiveTableView({
               </thead>
               <tbody className="divide-y divide-divider">
                 {filteredPlaces.map((pl) => (
-                  <tr key={pl.id} className="transition-colors hover:bg-surface">
+                  <tr key={pl.id} className="cv-row transition-colors hover:bg-surface">
                     <td className="px-4 py-3">
                       <button
                         type="button"

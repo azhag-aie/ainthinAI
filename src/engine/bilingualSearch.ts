@@ -82,30 +82,28 @@ export function foldSearchTerm(term: string): string {
  * on long Pattuppāṭṭu idylls.
  */
 export function tokenizeBilingual(text: string): string[] {
-  const nfc = text.normalize('NFC').replace(/[\u200C\u200D]/g, '');
+  const folded = foldSearchTerm(text);
   const segmenter = getTamilSegmenter();
   const tokens: string[] = [];
 
   const processChunk = (chunk: string) => {
     if (segmenter) {
       for (const seg of segmenter.segment(chunk)) {
-        if (seg.isWordLike) {
-          const folded = foldSearchTerm(seg.segment);
-          if (folded.length > 0) tokens.push(folded);
+        if (seg.isWordLike && seg.segment.length > 0) {
+          tokens.push(seg.segment);
         }
       }
     } else {
       for (const part of chunk.split(/[\s,.;:!?()[\]"'—–-]+/)) {
-        const folded = foldSearchTerm(part);
-        if (folded.length > 0) tokens.push(folded);
+        if (part.length > 0) tokens.push(part);
       }
     }
   };
 
-  if (nfc.length <= CHUNK_LIMIT) {
-    processChunk(nfc);
+  if (folded.length <= CHUNK_LIMIT) {
+    processChunk(folded);
   } else {
-    const lines = nfc.split(/\r?\n/);
+    const lines = folded.split(/\r?\n/);
     let buffer = '';
     for (const line of lines) {
       if (buffer.length + line.length + 1 > CHUNK_LIMIT) {
@@ -252,6 +250,11 @@ export function buildSearchIndex(): SearchDocument[] {
 let cachedSearchIndex: SearchDocument[] | null = null;
 function getSearchIndex(): SearchDocument[] {
   return (cachedSearchIndex ??= buildSearchIndex());
+}
+
+/** Pre-builds the bilingual search index during idle or hover before open. */
+export function prewarmSearchIndex(): void {
+  void getSearchIndex();
 }
 
 const MAX_SEARCH_QUERY_LENGTH = 256;

@@ -154,15 +154,31 @@
   --color-success: var(--success-color);
 }
 
+/* Metric-locked local fallbacks preventing webfont swap CLS. */
+@font-face {
+  font-family: "Cormorant Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 95%;
+  ascent-override: 98%;
+  descent-override: 26%;
+}
+@font-face {
+  font-family: "Jakarta Fallback";
+  src: local("Segoe UI"), local("Arial");
+  size-adjust: 102%;
+  ascent-override: 96%;
+  descent-override: 24%;
+}
+
 :root {
   /* Layout metrics shared between the drawers and the floating dock. */
   --drawer-left-width: 28rem;
   --drawer-right-width: 32rem;
 
   /* Type families. */
-  --font-display: "Cormorant Garamond", "Noto Serif Tamil", Georgia, serif;
-  --font-tamil-serif: "Noto Serif Tamil", "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-display: "Cormorant Garamond", "Noto Serif Tamil", "Cormorant Fallback", Georgia, serif;
+  --font-tamil-serif: "Noto Serif Tamil", "Cormorant Garamond", "Cormorant Fallback", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", "Jakarta Fallback", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Motion tokens: one rhythm for every transition in the app. */
@@ -226,6 +242,17 @@ option {
 *:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Browser paint & layout containment for scrollable rows and folio blocks. */
+.cv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 
 /* Custom subtle archival scrollbars inside drawers & tables */

@@ -23,8 +23,9 @@ import type {
   ThinaiId,
 } from '../../data/types';
 import { latLngToWorld, sampleTerrainElevation } from '../../engine/terrainMath';
+import { scheduleIdle } from '../../engine/prefetch';
 import { useI18n } from '../../i18n';
-import { useTheme } from '../../theme';
+import { getCurrentTheme, subscribeTheme } from '../../theme';
 import { buildKnowledgeGraphScene, type GraphSceneBundle } from './graphBuilder';
 import { getSceneTheme } from './sceneTheme';
 import {
@@ -142,7 +143,6 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
     const mountRef = useRef<HTMLDivElement | null>(null);
     const viewportWidthRef = useRef(1024);
     const { t } = useI18n();
-    const { resolvedTheme } = useTheme();
     const [contextLost, setContextLost] = useState(false);
     const [webglUnavailable, setWebglUnavailable] = useState(false);
     const [ready, setReady] = useState(false);
@@ -160,7 +160,7 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
       timeOverride,
       selectedNodeId,
       highlightedPathIds,
-      theme: resolvedTheme,
+      theme: getCurrentTheme(),
     });
     propsRef.current = {
       mode,
@@ -170,7 +170,7 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
       timeOverride,
       selectedNodeId,
       highlightedPathIds,
-      theme: resolvedTheme,
+      theme: propsRef.current.theme,
     };
 
     const engineRef = useRef<{
@@ -875,8 +875,15 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
           : null;
       resizeObserver?.observe(container);
 
+      const cancelIdlePrewarm = scheduleIdle(() => {
+        if (!disposed) {
+          engineRef.current?.terrainBundle?.prewarmAlternateEra();
+        }
+      });
+
       return () => {
         disposed = true;
+        cancelIdlePrewarm();
         window.cancelAnimationFrame(frameId);
         window.clearTimeout(frameId);
         resizeObserver?.disconnect();
@@ -924,14 +931,25 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
       }
     }, [era]);
 
-    // React to Atmosphere (Thinai + Sirupoluthu + UI Theme)
+    // React to Atmosphere (Thinai + Sirupoluthu) without re-rendering on theme toggles
     useEffect(() => {
       const eng = engineRef.current;
       if (!eng) return;
-      eng.graphBundle?.updateTheme(resolvedTheme);
-      eng.terrainBundle?.updateTheme(resolvedTheme);
       eng.applyAtmosphere();
-    }, [activeThinai, timeOverride, resolvedTheme]);
+    }, [activeThinai, timeOverride]);
+
+    useEffect(() => {
+      const applyTheme = (nextTheme: ReturnType<typeof getCurrentTheme>) => {
+        propsRef.current.theme = nextTheme;
+        const eng = engineRef.current;
+        if (!eng) return;
+        eng.graphBundle?.updateTheme(nextTheme);
+        eng.terrainBundle?.updateTheme(nextTheme);
+        eng.applyAtmosphere();
+      };
+      applyTheme(getCurrentTheme());
+      return subscribeTheme(applyTheme);
+    }, []);
 
     // React to Lens, Selected Node, and Highlighted Shortest Path
     useEffect(() => {
@@ -981,7 +999,10 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
         <div ref={mountRef} className="h-full w-full" />
 
         {/* Semantic DOM landmark labels (zero pixel-baked canvas text) */}
-        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+          style={{ contain: 'layout style' }}
+        >
           {labels.map((item) => (
             <button
               key={item.id}

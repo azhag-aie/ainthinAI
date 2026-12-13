@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SIRUPOLUTHU_MATRIX, TOLKAPPIYAM_MATRIX } from '../data/tolkappiyamMatrix';
 import type { GraphLens, SirupoluthuId, ViewMode } from '../data/types';
+import { prefetchTable } from '../engine/prefetch';
 import type { ExplorerActions, ExplorerState } from '../hooks/useExplorerState';
 import { useI18n } from '../i18n';
 import { ThinaiGlyph } from './ThinaiGlyph';
@@ -61,6 +62,10 @@ export const BottomDock = memo(function BottomDock({
     { id: 'graph', label: t('dock.viewGraph') },
     { id: 'table', label: t('dock.viewTable') },
   ];
+  const handleViewSwitch = (nextView: ViewMode) => {
+    if (nextView === 'table') prefetchTable();
+    actions.setView(nextView);
+  };
   const lensOptions: { id: GraphLens; label: string }[] = [
     { id: 'literal', label: t('dock.lensLiteral') },
     { id: 'ullurai', label: t('dock.lensUllurai') },
@@ -115,13 +120,19 @@ export const BottomDock = memo(function BottomDock({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Always-visible primary controls */}
-            <SegmentedControl
-              ariaLabel={t('dock.viewMode')}
-              value={explorer.viewMode}
-              onChange={actions.setView}
-              tone="accent"
-              items={viewOptions}
-            />
+            <div
+              onPointerEnter={prefetchTable}
+              onFocus={prefetchTable}
+              className="contents"
+            >
+              <SegmentedControl
+                ariaLabel={t('dock.viewMode')}
+                value={explorer.viewMode}
+                onChange={handleViewSwitch}
+                tone="accent"
+                items={viewOptions}
+              />
+            </div>
 
             {explorer.viewMode === 'map' && (
               <SegmentedControl

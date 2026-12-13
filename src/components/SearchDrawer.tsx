@@ -149,7 +149,7 @@ export function SearchDrawer({ onClose, onSelectNode }: SearchDrawerProps) {
                   else focusResult(index - 1);
                 }
               }}
-              className="block min-h-[44px] w-full py-3 text-left transition-colors hover:bg-surface active:translate-y-px"
+              className="cv-row block min-h-[44px] w-full py-3 text-left transition-colors hover:bg-surface active:translate-y-px"
             >
               <div className="flex items-center gap-2">
                 <ThinaiGlyph thinai={doc.thinai} size={13} />

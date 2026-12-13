@@ -8,6 +8,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { DrawerMode } from '../data/types';
+import { prefetchDrawer, prefetchVerse } from '../engine/prefetch';
 import { useI18n } from '../i18n';
 import { LanguageSwitcher } from './ui/LanguageSwitcher';
 import { ThemeSwitcher } from './ui/ThemeSwitcher';
@@ -67,6 +68,8 @@ export const TopBar = memo(function TopBar({
         <img
           src={`${basePath}/logo.svg`}
           alt=""
+          width={28}
+          height={28}
           aria-hidden="true"
           className="h-7 w-7 rounded-sm object-cover"
         />
@@ -85,6 +88,8 @@ export const TopBar = memo(function TopBar({
               key={id}
               type="button"
               onClick={() => onToggleDrawer(isActive ? 'none' : id)}
+              onPointerEnter={() => prefetchDrawer(id)}
+              onFocus={() => prefetchDrawer(id)}
               aria-expanded={isActive}
               aria-controls={`drawer-${id}`}
               aria-label={label}
@@ -112,6 +117,8 @@ export const TopBar = memo(function TopBar({
         <button
           type="button"
           onClick={onOpenFeaturedVerse}
+          onPointerEnter={prefetchVerse}
+          onFocus={prefetchVerse}
           aria-label={t('nav.readFeatured')}
           className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center whitespace-nowrap bg-accent px-2.5 py-1.5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover active:translate-y-px sm:min-h-[40px] sm:min-w-0 sm:px-4 sm:py-2"
         >
