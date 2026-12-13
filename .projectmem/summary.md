@@ -1,6 +1,6 @@
 # projectmem - ainthinAI
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Project purpose
 An interactive 3D spatial-semantic explorer of classical Tamil Sangam poetry, Ancient Tamilakam terrain, and Tolkāppiyam poetics.
@@ -18,28 +18,30 @@ An interactive 3D spatial-semantic explorer of classical Tamil Sangam poetry, An
 - feat: add GitHub Actions workflows, security policy, error boundary, and 3D viewport components
 - feat: add GitHub Actions workflows for CI/CD deployment and security auditing
 - feat: add GitHub Actions workflows for CI/CD, CodeQL analysis, and security audits
+- New feature: feat: initialize Next.js app structure, UI components, and 3D knowledge graph engine [app/layout.tsx]
+- Merge: Merge branch 'main' of https://github.com/azhagu-swe/ainthinAI
 
 ## Key files
 - `.github/workflows/deploy-pages.yml`
-- `index.html`
 - `src/App.tsx`
-- `src/engine/urlState.ts`
+- `index.html`
 - `src/components/three/Viewport3D.tsx`
-- `vite.config.ts`
-- `src/components/AudioDrawer.tsx`
-- `src/components/BottomDock.tsx`
-- `src/components/TopBar.tsx`
-- `src/data/types.ts`
-- `src/engine/engines.test.ts`
-- `src/components/AnalyticsDrawer.tsx`
-- `src/components/verse/PoemFolio.tsx`
-- `src/hooks/useExplorerState.ts`
-- `src/components/ui/Drawer.tsx`
-- `src/components/three/terrainBuilder.ts`
 - `src/components/ArchiveTableView.tsx`
-- `src/components/ErrorBoundary.tsx`
+- `src/components/TopBar.tsx`
 - `src/components/SearchDrawer.tsx`
+- `src/components/BottomDock.tsx`
+- `src/engine/urlState.ts`
+- `src/components/VerseDrawer.tsx`
+- `vite.config.ts`
+- `src/engine/engines.test.ts`
+- `src/index.css`
+- `package.json`
 - `src/components/LinterDrawer.tsx`
+- `src/hooks/useExplorerState.ts`
+- `src/components/three/terrainBuilder.ts`
+- `src/components/ErrorBoundary.tsx`
+- `src/components/ui/Drawer.tsx`
+- `src/components/AudioDrawer.tsx`
 
 ## Open questions
 - None logged yet.
