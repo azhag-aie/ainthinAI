@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -34,7 +34,7 @@ interface BottomDockProps {
   onResetView: () => void;
 }
 
-export function BottomDock({
+export const BottomDock = memo(function BottomDock({
   explorer,
   actions,
   hasLeftDrawer,
@@ -278,4 +278,4 @@ export function BottomDock({
       )}
     </div>
   );
-}
+});

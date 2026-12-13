@@ -1,10 +1,14 @@
 import { MapPin, Network } from 'lucide-react';
 import {
-  FLAGSHIP_POEMS,
   KARU_MAP,
   PATRON_MAP,
   PLACE_MAP,
   POEM_MAP,
+  POEMS_BY_KARU,
+  POEMS_BY_PATRON,
+  POEMS_BY_PLACE,
+  POEMS_BY_POET,
+  POEMS_BY_THINAI,
   POET_MAP,
 } from '../data/corpus';
 import {
@@ -56,28 +60,14 @@ export function VerseDrawer({
 
   if (!poem && !place && !karu && !poet && !patron && !thinaiEntry) return null;
 
-  const placePoems = place
-    ? FLAGSHIP_POEMS.filter((p) => p.attestedPlaces.includes(place.id))
-    : [];
-  const karuPoems = karu
-    ? FLAGSHIP_POEMS.filter((p) =>
-        [
-          ...p.karupporul.deity,
-          ...p.karupporul.flora,
-          ...p.karupporul.fauna,
-          ...p.karupporul.water,
-        ].includes(karu.id),
-      )
-    : [];
-  const kinPoems =
-    poet || patron
-      ? FLAGSHIP_POEMS.filter((p) =>
-          poet ? p.poetId === poet.id : p.patronId === patron?.id,
-        )
+  const placePoems = place ? (POEMS_BY_PLACE[place.id] ?? []) : [];
+  const karuPoems = karu ? (POEMS_BY_KARU[karu.id] ?? []) : [];
+  const kinPoems = poet
+    ? (POEMS_BY_POET[poet.id] ?? [])
+    : patron
+      ? (POEMS_BY_PATRON[patron.id] ?? [])
       : [];
-  const thinaiPoems = thinaiEntry
-    ? FLAGSHIP_POEMS.filter((p) => p.thinai === thinaiEntry.id)
-    : [];
+  const thinaiPoems = thinaiEntry ? (POEMS_BY_THINAI[thinaiEntry.id] ?? []) : [];
 
   return (
     <Drawer

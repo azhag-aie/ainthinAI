@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 880" width="800" height="880" role="img" aria-labelledby="logoTitle logoDesc">
+  <title id="logoTitle">AInthinAI — 3D Knowledge Graph &amp; Map Logo</title>
+  <desc id="logoDesc">A geometric five-petal lotus and knowledge graph emblem uniting the five Sangam landscapes (Kurinji, Mullai, Marutham, Neithal, Palai) around the Tamil vowel Ai.</desc>
+
+  <defs>
+    
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#132238" />
+      <stop offset="60%" stop-color="#0A111E" />
+      <stop offset="100%" stop-color="#05080F" />
+    </radialGradient>
+
+    
+    
+    <linearGradient id="gradKurinji" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7C4DFF" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#2A1B5E" stop-opacity="0.2" />
+    </linearGradient>
+
+    
+    <linearGradient id="gradMullai" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00E676" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#0B462C" stop-opacity="0.2" />
+    </linearGradient>
+
+    
+    <linearGradient id="gradMarutham" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#FFD54F" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#00897B" stop-opacity="0.2" />
+    </linearGradient>
+
+    
+    <linearGradient id="gradNeithal" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#004D73" stop-opacity="0.2" />
+    </linearGradient>
+
+    
+    <linearGradient id="gradPalai" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7043" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#6D2712" stop-opacity="0.2" />
+    </linearGradient>
+
+    
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35" />
+      <stop offset="70%" stop-color="#0EA5E9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="aiAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+
+    
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect width="800" height="880" fill="url(#bgGlow)" />
+
+  
+  <g stroke="#38BDF8" stroke-opacity="0.08" stroke-width="1">
+    <line x1="160" y1="80" x2="160" y2="620" />
+    <line x1="280" y1="80" x2="280" y2="620" />
+    <line x1="400" y1="80" x2="400" y2="620" />
+    <line x1="520" y1="80" x2="520" y2="620" />
+    <line x1="640" y1="80" x2="640" y2="620" />
+    <line x1="120" y1="140" x2="680" y2="140" />
+    <line x1="120" y1="260" x2="680" y2="260" />
+    <line x1="120" y1="380" x2="680" y2="380" />
+    <line x1="120" y1="500" x2="680" y2="500" />
+    <circle cx="400" cy="360" r="235" fill="none" stroke-dasharray="4 6" stroke-opacity="0.18" />
+    <circle cx="400" cy="360" r="145" fill="none" stroke-opacity="0.15" />
+  </g>
+
+  
+  <g id="ainthinai-emblem">
+    
+    <circle cx="400" cy="360" r="110" fill="url(#coreGlow)" />
+
+    
+    
+    <g id="petal-kurinji">
+      <polygon points="400,125 480,195 452,288 348,288 320,195" fill="url(#gradKurinji)" stroke="#9D7BFF" stroke-width="2" />
+      
+      <polyline points="342,272 375,212 396,242 418,192 458,272" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linejoin="round" />
+      <polyline points="375,212 385,235 396,242" fill="none" stroke="#C4B5FD" stroke-width="1.2" opacity="0.7" />
+      
+      <circle cx="400" cy="162" r="2.2" fill="#E9D5FF" />
+      <circle cx="368" cy="182" r="1.5" fill="#E9D5FF" />
+      <circle cx="436" cy="176" r="1.8" fill="#E9D5FF" />
+    </g>
+
+    
+    <g id="petal-mullai">
+      <polygon points="623,287 581,385 484,387 452,288 532,226" fill="url(#gradMullai)" stroke="#34D399" stroke-width="2" />
+      
+      <path d="M 476,348 Q 525,320 578,295" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" />
+      <path d="M 512,328 Q 515,302 536,296 Q 532,320 512,328 Z" fill="#6EE7B7" fill-opacity="0.45" stroke="#6EE7B7" stroke-width="1.2" />
+      <path d="M 544,312 Q 550,285 572,280 Q 565,304 544,312 Z" fill="#6EE7B7" fill-opacity="0.45" stroke="#6EE7B7" stroke-width="1.2" />
+      <path d="M 530,320 Q 545,342 566,338 Q 554,318 530,320 Z" fill="#6EE7B7" fill-opacity="0.45" stroke="#6EE7B7" stroke-width="1.2" />
+    </g>
+
+    
+    <g id="petal-marutham">
+      <polygon points="538,550 432,540 400,448 484,387 568,445" fill="url(#gradMarutham)" stroke="#FBBF24" stroke-width="2" />
+      
+      <path d="M 432,430 C 475,425 465,475 512,472 C 538,470 545,495 552,515" fill="none" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" />
+      <path d="M 422,452 C 465,447 455,497 502,494 C 524,492 530,515 536,532" fill="none" stroke="#5EEAD4" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+    </g>
+
+    
+    <g id="petal-neithal">
+      <polygon points="262,550 232,445 316,387 400,448 368,540" fill="url(#gradNeithal)" stroke="#22D3EE" stroke-width="2" />
+      
+      <path d="M 256,455 Q 285,440 314,455 T 372,455" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" />
+      <path d="M 262,480 Q 291,465 320,480 T 376,480" fill="none" stroke="#67E8F9" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+      <path d="M 272,505 Q 300,492 328,505 T 372,505" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" opacity="0.65" />
+    </g>
+
+    
+    <g id="petal-palai">
+      <polygon points="177,287 268,226 348,288 316,387 219,385" fill="url(#gradPalai)" stroke="#FB923C" stroke-width="2" />
+      
+      <circle cx="255" cy="272" r="12" fill="#FDBA74" fill-opacity="0.35" stroke="#FDBA74" stroke-width="1.8" />
+      <line x1="255" y1="252" x2="255" y2="256" stroke="#FDBA74" stroke-width="1.5" />
+      <line x1="238" y1="262" x2="242" y2="265" stroke="#FDBA74" stroke-width="1.5" />
+      <line x1="272" y1="262" x2="268" y2="265" stroke="#FDBA74" stroke-width="1.5" />
+      
+      <path d="M 212,348 Q 252,318 292,345 T 326,342" fill="none" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" />
+      <path d="M 225,368 Q 268,342 314,366" fill="none" stroke="#FB923C" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+    </g>
+
+    
+    <polygon points="348,288 452,288 484,387 400,448 316,387" fill="#091322" fill-opacity="0.88" stroke="#38BDF8" stroke-width="2.2" filter="url(#glow)" />
+
+    
+    <g stroke="#7DD3FC" stroke-width="1" stroke-opacity="0.45">
+      <line x1="400" y1="125" x2="348" y2="288" />
+      <line x1="400" y1="125" x2="452" y2="288" />
+      <line x1="623" y1="287" x2="452" y2="288" />
+      <line x1="623" y1="287" x2="484" y2="387" />
+      <line x1="538" y1="550" x2="484" y2="387" />
+      <line x1="538" y1="550" x2="400" y2="448" />
+      <line x1="262" y1="550" x2="400" y2="448" />
+      <line x1="262" y1="550" x2="316" y2="387" />
+      <line x1="177" y1="287" x2="316" y2="387" />
+      <line x1="177" y1="287" x2="348" y2="288" />
+    </g>
+
+    
+    <g fill="#E0F2FE" filter="url(#glow)">
+      
+      <circle cx="400" cy="125" r="5" fill="#C4B5FD" />
+      <circle cx="623" cy="287" r="5" fill="#6EE7B7" />
+      <circle cx="538" cy="550" r="5" fill="#FDE68A" />
+      <circle cx="262" cy="550" r="5" fill="#67E8F9" />
+      <circle cx="177" cy="287" r="5" fill="#FDBA74" />
+      
+      <circle cx="480" cy="195" r="3.5" />
+      <circle cx="320" cy="195" r="3.5" />
+      <circle cx="532" cy="226" r="3.5" />
+      <circle cx="581" cy="385" r="3.5" />
+      <circle cx="568" cy="445" r="3.5" />
+      <circle cx="432" cy="540" r="3.5" />
+      <circle cx="368" cy="540" r="3.5" />
+      <circle cx="232" cy="445" r="3.5" />
+      <circle cx="219" cy="385" r="3.5" />
+      <circle cx="268" cy="226" r="3.5" />
+      
+      <circle cx="348" cy="288" r="4.5" fill="#38BDF8" />
+      <circle cx="452" cy="288" r="4.5" fill="#38BDF8" />
+      <circle cx="484" cy="387" r="4.5" fill="#38BDF8" />
+      <circle cx="400" cy="448" r="4.5" fill="#38BDF8" />
+      <circle cx="316" cy="387" r="4.5" fill="#38BDF8" />
+    </g>
+
+    
+    <g filter="url(#glow)">
+      <text x="400" y="388" text-anchor="middle" font-family="'Noto Serif Tamil', 'Latha', 'Vijaya', serif" font-size="78" font-weight="700" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.2">ஐ</text>
+    </g>
+  </g>
+
+  
+  <g id="brand-typography" text-anchor="middle">
+    
+    <text x="400" y="655" font-family="'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="68" font-weight="800" letter-spacing="3" fill="#F8FAFC">
+      <tspan fill="url(#aiAccent)">AI</tspan>nthin<tspan fill="url(#aiAccent)">AI</tspan>
+    </text>
+
+    
+    <text x="400" y="698" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="5.5" fill="#94A3B8">
+      3D KNOWLEDGE GRAPH &amp; MAP
+    </text>
+
+    
+    <line x1="255" y1="724" x2="385" y2="724" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1" />
+    <polygon points="400,719 405,724 400,729 395,724" fill="#38BDF8" />
+    <line x1="415" y1="724" x2="545" y2="724" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1" />
+
+    
+    <text x="400" y="766" font-family="'Noto Sans Tamil', 'Noto Serif Tamil', 'Latha', sans-serif" font-size="28" font-weight="600" letter-spacing="2" fill="#E2E8F0">
+      ஐந்திணை
+    </text>
+  </g>
+</svg>

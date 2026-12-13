@@ -56,31 +56,49 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+const WEST_COAST_PTS: readonly [number, number][] = [
+  [7.5, 77.56],
+  [8.08, 77.55], // Cape Comorin (Kanyakumari)
+  [8.48, 76.94], // Thiruvananthapuram
+  [9.45, 76.33], // Alappuzha
+  [10.16, 76.17], // Periyar / Muziris mouth
+  [11.25, 75.77], // Kozhikode
+  [12.87, 74.84], // Mangaluru
+  [14.5, 74.42],
+];
+
+const EAST_COAST_PTS: readonly [number, number][] = [
+  [7.5, 77.56],
+  [8.08, 77.55], // Kanyakumari
+  [8.4, 78.04], // Tiruchendur approach
+  [8.63, 78.13], // Modern shoreline east of Korkai (~6 km east of 78.0667°E)
+  [8.8, 78.16], // Thoothukudi
+  [9.28, 79.16], // Rameswaram / Pamban
+  [9.36, 79.01], // Modern shoreline east of Alagankulam
+  [9.74, 79.02], // Pandya Thondi
+  [10.28, 79.84], // Point Calimere (Kodikkarai)
+  [11.14, 79.85], // Modern shoreline at Poompuhar (submerged offshore)
+  [11.94, 79.83], // Puducherry
+  [13.08, 80.28], // Mylapore / Chennai
+  [14.5, 80.16],
+];
+
 /**
  * Piecewise smooth West Coast (Malabar / Arabian Sea) longitude at a given latitude.
  */
 export function getWestCoastLng(lat: number, era: EraMode): number {
-  const pts: [number, number][] = [
-    [7.5, 77.56],
-    [8.08, 77.55], // Cape Comorin (Kanyakumari)
-    [8.48, 76.94], // Thiruvananthapuram
-    [9.45, 76.33], // Alappuzha
-    [10.16, 76.17], // Periyar / Muziris mouth
-    [11.25, 75.77], // Kozhikode
-    [12.87, 74.84], // Mangaluru
-    [14.5, 74.42],
-  ];
-  let lng = pts[pts.length - 1][1];
-  for (let i = 0; i < pts.length - 1; i++) {
-    if (lat <= pts[i + 1][0]) {
-      const t = clamp((lat - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), 0, 1);
-      lng = lerp(pts[i][1], pts[i + 1][1], t);
+  let lng = WEST_COAST_PTS[WEST_COAST_PTS.length - 1][1];
+  for (let i = 0; i < WEST_COAST_PTS.length - 1; i++) {
+    if (lat <= WEST_COAST_PTS[i + 1][0]) {
+      const t = clamp((lat - WEST_COAST_PTS[i][0]) / (WEST_COAST_PTS[i + 1][0] - WEST_COAST_PTS[i][0]), 0, 1);
+      lng = lerp(WEST_COAST_PTS[i][1], WEST_COAST_PTS[i + 1][1], t);
       break;
     }
   }
   // Subtle Periyar delta progradation around Muziris (~4 km inland today)
   if (era === 'early-sangam') {
-    const muzirisPull = Math.exp(-Math.pow((lat - 10.16) / 0.25, 2));
+    const d = (lat - 10.16) / 0.25;
+    const muzirisPull = Math.exp(-(d * d));
     lng += 0.045 * muzirisPull; // Sea reaches slightly further inland toward Pattanam
   }
   return lng;
@@ -95,41 +113,29 @@ export function getWestCoastLng(lat: number, era: EraMode): number {
  *   exposing the now-submerged Kaveri port precinct before coastal erosion/submergence.
  */
 export function getEastCoastLng(lat: number, era: EraMode): number {
-  const pts: [number, number][] = [
-    [7.5, 77.56],
-    [8.08, 77.55], // Kanyakumari
-    [8.4, 78.04], // Tiruchendur approach
-    [8.63, 78.13], // Modern shoreline east of Korkai (~6 km east of 78.0667°E)
-    [8.8, 78.16], // Thoothukudi
-    [9.28, 79.16], // Rameswaram / Pamban
-    [9.36, 79.01], // Modern shoreline east of Alagankulam
-    [9.74, 79.02], // Pandya Thondi
-    [10.28, 79.84], // Point Calimere (Kodikkarai)
-    [11.14, 79.85], // Modern shoreline at Poompuhar (submerged offshore)
-    [11.94, 79.83], // Puducherry
-    [13.08, 80.28], // Mylapore / Chennai
-    [14.5, 80.16],
-  ];
-  let lng = pts[pts.length - 1][1];
-  for (let i = 0; i < pts.length - 1; i++) {
-    if (lat <= pts[i + 1][0]) {
-      const t = clamp((lat - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), 0, 1);
-      lng = lerp(pts[i][1], pts[i + 1][1], t);
+  let lng = EAST_COAST_PTS[EAST_COAST_PTS.length - 1][1];
+  for (let i = 0; i < EAST_COAST_PTS.length - 1; i++) {
+    if (lat <= EAST_COAST_PTS[i + 1][0]) {
+      const t = clamp((lat - EAST_COAST_PTS[i][0]) / (EAST_COAST_PTS[i + 1][0] - EAST_COAST_PTS[i][0]), 0, 1);
+      lng = lerp(EAST_COAST_PTS[i][1], EAST_COAST_PTS[i + 1][1], t);
       break;
     }
   }
 
   if (era === 'early-sangam') {
     // 1. Korkai geomorphology: Gulf of Mannar bay reaches ~6 km west to excavated Korkai
-    const korkaiBay = Math.exp(-Math.pow((lat - 8.6333) / 0.24, 2));
+    const dKorkai = (lat - 8.6333) / 0.24;
+    const korkaiBay = Math.exp(-(dKorkai * dKorkai));
     lng -= 0.085 * korkaiBay; // Westward shoreline shift (~9 km modeled for crisp visual readability, exceeding 6 km progradation)
 
     // 2. Alagankulam mild Vaigai delta recession (~3 km west)
-    const alaganBay = Math.exp(-Math.pow((lat - 9.3547) / 0.18, 2));
+    const dAlagan = (lat - 9.3547) / 0.18;
+    const alaganBay = Math.exp(-(dAlagan * dAlagan));
     lng -= 0.038 * alaganBay;
 
     // 3. Poompuhar coastal submergence reversal: Early Sangam landmass extends EAST offshore
-    const poompuharShelf = Math.exp(-Math.pow((lat - 11.144) / 0.34, 2));
+    const dPoom = (lat - 11.144) / 0.34;
+    const poompuharShelf = Math.exp(-(dPoom * dPoom));
     lng += 0.14 * poompuharShelf; // Eastward shelf exposure (~15 km offshore precinct)
   }
 
@@ -175,12 +181,11 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Deterministic multi-octave relief elevation in world Y units (0 = sea level, ~4.8 = highest Western Ghats peaks).
- */
-export function sampleTerrainElevation(lat: number, lng: number, era: EraMode): number {
-  const coastDist = getCoastSignedDistance(lat, lng, era);
-
+function computeElevationFromCoastDist(
+  lat: number,
+  lng: number,
+  coastDist: number,
+): number {
   // Smooth ocean bathymetry meeting sea level cleanly at coastDist = 0
   if (coastDist <= 0) {
     const depth = clamp(-coastDist * 1.45, 0, 1.35);
@@ -194,9 +199,11 @@ export function sampleTerrainElevation(lat: number, lng: number, era: EraMode): 
   // Western Ghats Spine (Agasthyamalai -> Cardamom -> Anamalai -> Nilgiris -> Coorg)
   // Palghat Gap around 10.76°N cuts clearly across the Western Ghats!
   const ghatsLng = lerp(77.38, 75.35, clamp((lat - 8.3) / 5.5, 0, 1));
-  const palghatGap = 1 - 0.78 * Math.exp(-Math.pow((lat - 10.76) / 0.24, 2));
+  const dPalghat = (lat - 10.76) / 0.24;
+  const palghatGap = 1 - 0.78 * Math.exp(-(dPalghat * dPalghat));
+  const dGhats = (lng - ghatsLng) / 0.44;
   const ghatsRidge =
-    Math.exp(-Math.pow((lng - ghatsLng) / 0.44, 2)) *
+    Math.exp(-(dGhats * dGhats)) *
     clamp((lat - 8.2) / 0.5, 0, 1) *
     palghatGap;
   h += ghatsRidge * 2.55 * Math.max(0.2, shoreFade);
@@ -219,12 +226,14 @@ export function sampleTerrainElevation(lat: number, lng: number, era: EraMode): 
   // Carve Major Sangam River Valleys (Kaveri, Vaigai, Thamirabarani)
   const kaveriLat = 10.95 + 0.12 * Math.sin((lng - 77.8) * 2.2);
   if (lng > 77.6 && lng < 79.9) {
-    const kaveriCarve = Math.exp(-Math.pow((lat - kaveriLat) / 0.26, 2));
+    const dKaveri = (lat - kaveriLat) / 0.26;
+    const kaveriCarve = Math.exp(-(dKaveri * dKaveri));
     h *= 1 - 0.32 * kaveriCarve;
   }
   const vaigaiLat = 9.95 - (lng - 77.6) * 0.38;
   if (lng > 77.5 && lng < 79.1) {
-    const vaigaiCarve = Math.exp(-Math.pow((lat - vaigaiLat) / 0.22, 2));
+    const dVaigai = (lat - vaigaiLat) / 0.22;
+    const vaigaiCarve = Math.exp(-(dVaigai * dVaigai));
     h *= 1 - 0.25 * vaigaiCarve;
   }
 
@@ -234,6 +243,28 @@ export function sampleTerrainElevation(lat: number, lng: number, era: EraMode): 
   h += (n1 * 0.14 + n2 * 0.06) * shoreFade;
 
   return Math.max(0.015, h);
+}
+
+/**
+ * Deterministic multi-octave relief elevation in world Y units (0 = sea level, ~4.8 = highest Western Ghats peaks).
+ */
+export function sampleTerrainElevation(lat: number, lng: number, era: EraMode): number {
+  const coastDist = getCoastSignedDistance(lat, lng, era);
+  return computeElevationFromCoastDist(lat, lng, coastDist);
+}
+
+/**
+ * Single-pass elevation + coast distance sampler avoiding redundant coast distance calls in terrain mesh loops.
+ */
+export function sampleTerrainSurfacePoint(
+  lat: number,
+  lng: number,
+  era: EraMode,
+  out: { elevation: number; coastDist: number },
+): void {
+  const coastDist = getCoastSignedDistance(lat, lng, era);
+  out.coastDist = coastDist;
+  out.elevation = computeElevationFromCoastDist(lat, lng, coastDist);
 }
 
 /**

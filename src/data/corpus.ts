@@ -1828,3 +1828,36 @@ export const PLACE_MAP = indexById(SANGAM_GAZETTEER);
 export const KARU_MAP = indexById(KARUPPORUL_CATALOG);
 export const POET_MAP = indexById(POETS_CATALOG);
 export const PATRON_MAP = indexById(PATRONS_CATALOG);
+
+function appendPoemIndex(
+  index: Record<string, PoemRecord[]>,
+  key: string,
+  poem: PoemRecord,
+): void {
+  const bucket = index[key];
+  if (bucket) bucket.push(poem);
+  else index[key] = [poem];
+}
+
+export const POEMS_BY_PLACE: Record<string, PoemRecord[]> = Object.create(null);
+export const POEMS_BY_KARU: Record<string, PoemRecord[]> = Object.create(null);
+export const POEMS_BY_POET: Record<string, PoemRecord[]> = Object.create(null);
+export const POEMS_BY_PATRON: Record<string, PoemRecord[]> = Object.create(null);
+export const POEMS_BY_THINAI: Record<string, PoemRecord[]> = Object.create(null);
+
+for (const poem of FLAGSHIP_POEMS) {
+  appendPoemIndex(POEMS_BY_THINAI, poem.thinai, poem);
+  appendPoemIndex(POEMS_BY_POET, poem.poetId, poem);
+  if (poem.patronId) appendPoemIndex(POEMS_BY_PATRON, poem.patronId, poem);
+  for (const placeId of poem.attestedPlaces) {
+    appendPoemIndex(POEMS_BY_PLACE, placeId, poem);
+  }
+  const seenKaru = new Set<string>();
+  for (const karuId of poem.karupporul.deity) seenKaru.add(karuId);
+  for (const karuId of poem.karupporul.flora) seenKaru.add(karuId);
+  for (const karuId of poem.karupporul.fauna) seenKaru.add(karuId);
+  for (const karuId of poem.karupporul.water) seenKaru.add(karuId);
+  for (const karuId of seenKaru) {
+    appendPoemIndex(POEMS_BY_KARU, karuId, poem);
+  }
+}

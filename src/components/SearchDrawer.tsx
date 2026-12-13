@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { GraphNodeType } from '../data/types';
-import { searchCorpus } from '../engine/bilingualSearch';
+import { searchCorpusWithCounts } from '../engine/bilingualSearch';
 import { useI18n } from '../i18n';
 import { TamilText } from './TamilText';
 import { ThinaiGlyph } from './ThinaiGlyph';
@@ -13,14 +13,6 @@ interface SearchDrawerProps {
   onClose: () => void;
   onSelectNode: (nodeId: string) => void;
 }
-
-const ENTITY_TYPES: GraphNodeType[] = [
-  'poem',
-  'place',
-  'karupporul',
-  'poet',
-  'patron',
-];
 
 const QUICK_QUERIES = [
   'நிலத்தினும்',
@@ -47,21 +39,10 @@ export function SearchDrawer({ onClose, onSelectNode }: SearchDrawerProps) {
     { id: 'patron', label: t('search.filterPatron') },
   ];
 
-  const results = useMemo(
-    () => searchCorpus(query, filterType),
+  const { results, counts } = useMemo(
+    () => searchCorpusWithCounts(query, filterType),
     [query, filterType],
   );
-
-  // Exact counts per entity type (uncapped) so the filter tabs never lie.
-  const counts = useMemo(() => {
-    const map: Record<string, number> = {
-      all: searchCorpus(query, 'all', undefined, 999).length,
-    };
-    for (const type of ENTITY_TYPES) {
-      map[type] = searchCorpus(query, type, undefined, 999).length;
-    }
-    return map;
-  }, [query]);
 
   const focusResult = (index: number) => {
     const list = resultRefs.current.filter(

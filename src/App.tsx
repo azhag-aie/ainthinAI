@@ -5,35 +5,68 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
-import { AnalyticsDrawer } from './components/AnalyticsDrawer';
-import { ArchiveTableView } from './components/ArchiveTableView';
-import { AudioDrawer } from './components/AudioDrawer';
 import { BottomDock } from './components/BottomDock';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LinterDrawer } from './components/LinterDrawer';
-import { SearchDrawer } from './components/SearchDrawer';
-import { SettingsDrawer } from './components/SettingsDrawer';
 import type { Viewport3DHandle } from './components/three/Viewport3D';
 import { TopBar } from './components/TopBar';
-import { VerseDrawer } from './components/VerseDrawer';
 import { useToast } from './components/ui/Toast';
 import { FLAGSHIP_POEMS, PLACE_MAP, POEM_MAP } from './data/corpus';
+import type { LintReport } from './data/types';
 import { PanSoundscapeEngine } from './engine/panAudio';
 import { lintCorpus } from './engine/poeticLinter';
 import { useExplorerState } from './hooks/useExplorerState';
 import { useI18n } from './i18n';
 
-// The Three.js viewport (and its heavy vendor chunk) only loads when a 3D view
-// is actually rendered; archive-table and text-folio visitors skip it entirely.
+// The Three.js viewport, archive table, and scholarly drawers split into
+// on-demand chunks so initial page load only parses the active explorer shell.
 const Viewport3D = lazy(() =>
   import('./components/three/Viewport3D').then((module) => ({
     default: module.Viewport3D,
   })),
 );
+const ArchiveTableView = lazy(() =>
+  import('./components/ArchiveTableView').then((module) => ({
+    default: module.ArchiveTableView,
+  })),
+);
+const SearchDrawer = lazy(() =>
+  import('./components/SearchDrawer').then((module) => ({
+    default: module.SearchDrawer,
+  })),
+);
+const LinterDrawer = lazy(() =>
+  import('./components/LinterDrawer').then((module) => ({
+    default: module.LinterDrawer,
+  })),
+);
+const AnalyticsDrawer = lazy(() =>
+  import('./components/AnalyticsDrawer').then((module) => ({
+    default: module.AnalyticsDrawer,
+  })),
+);
+const AudioDrawer = lazy(() =>
+  import('./components/AudioDrawer').then((module) => ({
+    default: module.AudioDrawer,
+  })),
+);
+const SettingsDrawer = lazy(() =>
+  import('./components/SettingsDrawer').then((module) => ({
+    default: module.SettingsDrawer,
+  })),
+);
+const VerseDrawer = lazy(() =>
+  import('./components/VerseDrawer').then((module) => ({
+    default: module.VerseDrawer,
+  })),
+);
+
+let cachedLintReport: LintReport | null = null;
+function getFlagshipLintReport(): LintReport {
+  return (cachedLintReport ??= lintCorpus(FLAGSHIP_POEMS));
+}
 
 const APP_TITLE =
   'Ainthinai — 3D Sangam Literary Atlas & Knowledge Graph';
@@ -71,7 +104,10 @@ export default function App() {
 
   const viewportRef = useRef<Viewport3DHandle | null>(null);
 
-  const lintReport = useMemo(() => lintCorpus(FLAGSHIP_POEMS), []);
+  const lintReport =
+    state.activeDrawer === 'linter' || state.selectedNodeId !== null
+      ? getFlagshipLintReport()
+      : null;
 
   // Keep the browser tab, bookmarks, and history entries meaningful.
   useEffect(() => {
@@ -85,13 +121,16 @@ export default function App() {
         : APP_TITLE;
   }, [state.selectedNodeId]);
 
-  // Initialize audio engine lazily & dispose on unmount
+  // Dispose audio engine on unmount if created
   useEffect(() => {
-    audioRef.current = new PanSoundscapeEngine();
     return () => {
       audioRef.current?.dispose();
       audioRef.current = null;
     };
+  }, []);
+
+  const ensureAudioEngine = useCallback(() => {
+    return (audioRef.current ??= new PanSoundscapeEngine());
   }, []);
 
   // Sync audio Thinai scale when the active landscape changes
@@ -138,8 +177,7 @@ export default function App() {
   );
 
   const handleToggleAudio = useCallback(async () => {
-    const engine = audioRef.current;
-    if (!engine) return;
+    const engine = ensureAudioEngine();
     if (audioPlaying) {
       engine.stop();
       setAudioPlaying(false);
@@ -150,7 +188,7 @@ export default function App() {
     if (!started) {
       pushToast(t('errors.audioStart'), 'error');
     }
-  }, [audioPlaying, state.activeThinai, pushToast, t]);
+  }, [audioPlaying, state.activeThinai, pushToast, t, ensureAudioEngine]);
 
   const handleChangeVolume = useCallback((volume: number) => {
     setAudioVolume(volume);
@@ -166,14 +204,50 @@ export default function App() {
     [],
   );
 
-  const handlePluckSwara = useCallback((index: number) => {
-    audioRef.current?.pluckSwara(index);
-  }, []);
+  const handlePluckSwara = useCallback(
+    (index: number) => {
+      ensureAudioEngine().pluckSwara(index);
+    },
+    [ensureAudioEngine],
+  );
 
   const handleResetView = useCallback(() => {
     actions.resetView();
     viewportRef.current?.resetView();
   }, [actions]);
+
+  const handleOpenFeaturedVerse = useCallback(
+    () => actions.selectNode(state.selectedNodeId ?? 'kuruntokai-003'),
+    [actions, state.selectedNodeId],
+  );
+
+  const handleCloseDrawer = useCallback(
+    () => actions.openDrawer('none'),
+    [actions],
+  );
+
+  const handleSelectLinterPoem = useCallback(
+    (poemId: string) => {
+      actions.selectNode(poemId);
+      actions.openDrawer('none');
+    },
+    [actions],
+  );
+
+  const handleSwitchToGraph = useCallback(
+    () => actions.setView('graph'),
+    [actions],
+  );
+
+  const handlePan = useCallback(
+    (dx: number, dz: number) => viewportRef.current?.pan(dx, dz),
+    [],
+  );
+
+  const handleZoom = useCallback(
+    (delta: number) => viewportRef.current?.zoom(delta),
+    [],
+  );
 
   return (
     <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-surface text-ink">
@@ -187,9 +261,7 @@ export default function App() {
       <TopBar
         activeDrawer={state.activeDrawer}
         onToggleDrawer={actions.openDrawer}
-        onOpenFeaturedVerse={() =>
-          actions.selectNode(state.selectedNodeId ?? 'kuruntokai-003')
-        }
+        onOpenFeaturedVerse={handleOpenFeaturedVerse}
         audioPlaying={audioPlaying}
       />
 
@@ -199,10 +271,12 @@ export default function App() {
         <h1 className="sr-only">Ainthinai Sangam Literary Explorer</h1>
         <ErrorBoundary region="3D explorer">
           {state.viewMode === 'table' ? (
-            <ArchiveTableView
-              selectedNodeId={state.selectedNodeId}
-              onSelectNode={actions.selectNode}
-            />
+            <Suspense fallback={<ViewportSkeleton />}>
+              <ArchiveTableView
+                selectedNodeId={state.selectedNodeId}
+                onSelectNode={actions.selectNode}
+              />
+            </Suspense>
           ) : (
             <Suspense fallback={<ViewportSkeleton />}>
               <Viewport3D
@@ -223,60 +297,59 @@ export default function App() {
         </ErrorBoundary>
 
         <ErrorBoundary region="Scholarly drawer">
-          {state.activeDrawer === 'search' && (
-            <SearchDrawer
-              onClose={() => actions.openDrawer('none')}
-              onSelectNode={actions.selectNode}
-            />
-          )}
-          {state.activeDrawer === 'linter' && (
-            <LinterDrawer
-              report={lintReport}
-              onClose={() => actions.openDrawer('none')}
-              onSelectPoem={(poemId) => {
-                actions.selectNode(poemId);
-                actions.openDrawer('none');
-              }}
-            />
-          )}
-          {state.activeDrawer === 'analytics' && (
-            <AnalyticsDrawer
-              onClose={() => actions.openDrawer('none')}
-              onSelectNode={actions.selectNode}
-              onHighlightPath={actions.setHighlightedPath}
-              onSwitchToGraph={() => actions.setView('graph')}
-            />
-          )}
-          {state.activeDrawer === 'audio' && (
-            <AudioDrawer
-              activeThinai={state.activeThinai}
-              playing={audioPlaying}
-              volume={audioVolume}
-              droneEnabled={droneEnabled}
-              plucksEnabled={plucksEnabled}
-              onTogglePlay={() => void handleToggleAudio()}
-              onChangeVolume={handleChangeVolume}
-              onChangeLayers={handleChangeAudioLayers}
-              onSelectThinai={actions.setThinai}
-              onPluckSwara={handlePluckSwara}
-              onClose={() => actions.openDrawer('none')}
-            />
-          )}
-          {state.activeDrawer === 'settings' && (
-            <SettingsDrawer onClose={() => actions.openDrawer('none')} />
-          )}
+          <Suspense fallback={null}>
+            {state.activeDrawer === 'search' && (
+              <SearchDrawer
+                onClose={handleCloseDrawer}
+                onSelectNode={actions.selectNode}
+              />
+            )}
+            {state.activeDrawer === 'linter' && lintReport && (
+              <LinterDrawer
+                report={lintReport}
+                onClose={handleCloseDrawer}
+                onSelectPoem={handleSelectLinterPoem}
+              />
+            )}
+            {state.activeDrawer === 'analytics' && (
+              <AnalyticsDrawer
+                onClose={handleCloseDrawer}
+                onSelectNode={actions.selectNode}
+                onHighlightPath={actions.setHighlightedPath}
+                onSwitchToGraph={handleSwitchToGraph}
+              />
+            )}
+            {state.activeDrawer === 'audio' && (
+              <AudioDrawer
+                activeThinai={state.activeThinai}
+                playing={audioPlaying}
+                volume={audioVolume}
+                droneEnabled={droneEnabled}
+                plucksEnabled={plucksEnabled}
+                onTogglePlay={() => void handleToggleAudio()}
+                onChangeVolume={handleChangeVolume}
+                onChangeLayers={handleChangeAudioLayers}
+                onSelectThinai={actions.setThinai}
+                onPluckSwara={handlePluckSwara}
+                onClose={handleCloseDrawer}
+              />
+            )}
+            {state.activeDrawer === 'settings' && (
+              <SettingsDrawer onClose={handleCloseDrawer} />
+            )}
 
-          {/* One modal surface at a time: the folio yields to a scholarly panel. */}
-          {state.activeDrawer === 'none' && (
-            <VerseDrawer
-              selectedNodeId={state.selectedNodeId}
-              onClose={actions.clearSelection}
-              onSelectNode={actions.selectNode}
-              onFocusInView={actions.focusInView}
-              onChangeLens={actions.setLens}
-              lintByPoem={lintReport.byPoem}
-            />
-          )}
+            {/* One modal surface at a time: the folio yields to a scholarly panel. */}
+            {state.activeDrawer === 'none' && lintReport && (
+              <VerseDrawer
+                selectedNodeId={state.selectedNodeId}
+                onClose={actions.clearSelection}
+                onSelectNode={actions.selectNode}
+                onFocusInView={actions.focusInView}
+                onChangeLens={actions.setLens}
+                lintByPoem={lintReport.byPoem}
+              />
+            )}
+          </Suspense>
         </ErrorBoundary>
 
         <BottomDock
@@ -284,8 +357,8 @@ export default function App() {
           actions={actions}
           hasLeftDrawer={state.activeDrawer !== 'none'}
           hasRightDrawer={state.selectedNodeId !== null}
-          onPan={(dx, dz) => viewportRef.current?.pan(dx, dz)}
-          onZoom={(delta) => viewportRef.current?.zoom(delta)}
+          onPan={handlePan}
+          onZoom={handleZoom}
           onCyclePoem={handleCyclePoem}
           onResetView={handleResetView}
         />

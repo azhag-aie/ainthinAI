@@ -18,12 +18,21 @@ export interface SearchDocument {
   subtitle: string;
   searchableText: string;
   tokens: string[];
+  foldedTitle?: string;
+  tokenSet?: Set<string>;
 }
 
 export interface SearchResult {
   doc: SearchDocument;
   score: number;
   matchedTokens: string[];
+}
+
+export type SearchTypeCounts = Record<GraphNodeType | 'all', number>;
+
+export interface SearchCorpusWithCountsResult {
+  results: SearchResult[];
+  counts: SearchTypeCounts;
 }
 
 const CHUNK_LIMIT = 8000;
@@ -38,17 +47,24 @@ function getTamilSegmenter(): Intl.Segmenter | null {
   return null;
 }
 
+const ASCII_ONLY_RE = /^[\u0000-\u007f]*$/;
+
 /**
  * Fold ISO-15919 Latin diacritics (kuṟiñci -> kurinci, pālai -> palai)
  * while keeping Unicode NFC Tamil combining vowel signs intact.
  */
 export function foldSearchTerm(term: string): string {
+  if (ASCII_ONLY_RE.test(term)) {
+    return term.toLowerCase();
+  }
   const nfc = term.normalize('NFC').replace(/[\u200C\u200D]/g, '');
-  // Only decompose Latin characters; preserve Tamil script range (\u0B80-\u0BFF) untouched
+  // Only decompose non-ASCII Latin characters; preserve ASCII and Tamil script (\u0B80-\u0BFF) untouched
   let out = '';
   for (const ch of nfc) {
     const code = ch.codePointAt(0) ?? 0;
-    if (code >= 0x0b80 && code <= 0x0bff) {
+    if (code < 0x80) {
+      out += ch.toLowerCase();
+    } else if (code >= 0x0b80 && code <= 0x0bff) {
       out += ch;
     } else {
       out += ch
@@ -125,15 +141,19 @@ export function buildSearchIndex(): SearchDocument[] {
       poem.ullurai?.impliedMeaning ?? '',
       poem.iraicchi?.emotionalResonance ?? '',
     ].join(' ');
+    const title = `${poem.work} ${poem.poemNumber} — ${poem.title}`;
+    const tokens = Array.from(new Set(tokenizeBilingual(text)));
     docs.push({
       id: poem.id,
       type: 'poem',
-      title: `${poem.work} ${poem.poemNumber} — ${poem.title}`,
+      title,
       tamilTitle: poem.titleTamil,
       thinai: poem.corpusDivision === 'puram' ? 'puram' : poem.thinai,
       subtitle: `${poem.corpusDivision === 'puram' ? 'Puram' : 'Akam'} · ${TOLKAPPIYAM_MATRIX[poem.thinai].name}`,
       searchableText: foldSearchTerm(text),
-      tokens: Array.from(new Set(tokenizeBilingual(text))),
+      tokens,
+      foldedTitle: foldSearchTerm(`${title} ${poem.titleTamil}`),
+      tokenSet: new Set(tokens),
     });
   }
 
@@ -148,6 +168,7 @@ export function buildSearchIndex(): SearchDocument[] {
       place.archaeologyNote,
       ...place.names.map((n) => n.toponym),
     ].join(' ');
+    const tokens = Array.from(new Set(tokenizeBilingual(text)));
     docs.push({
       id: place.id,
       type: 'place',
@@ -156,7 +177,9 @@ export function buildSearchIndex(): SearchDocument[] {
       thinai: place.thinai,
       subtitle: `${place.dynasty} · ${place.certainty} (${place.elevationM} m)`,
       searchableText: foldSearchTerm(text),
-      tokens: Array.from(new Set(tokenizeBilingual(text))),
+      tokens,
+      foldedTitle: foldSearchTerm(`${place.label} ${place.tamilName}`),
+      tokenSet: new Set(tokens),
     });
   }
 
@@ -169,6 +192,7 @@ export function buildSearchIndex(): SearchDocument[] {
       ...karu.aliases,
       karu.description,
     ].join(' ');
+    const tokens = Array.from(new Set(tokenizeBilingual(text)));
     docs.push({
       id: karu.id,
       type: 'karupporul',
@@ -177,12 +201,15 @@ export function buildSearchIndex(): SearchDocument[] {
       thinai: karu.canonicalThinai,
       subtitle: `Karupporuḷ · ${karu.category}`,
       searchableText: foldSearchTerm(text),
-      tokens: Array.from(new Set(tokenizeBilingual(text))),
+      tokens,
+      foldedTitle: foldSearchTerm(`${karu.label} ${karu.tamilName}`),
+      tokenSet: new Set(tokens),
     });
   }
 
   for (const poet of POETS_CATALOG) {
     const text = [poet.name, poet.tamilName, poet.era, poet.biography].join(' ');
+    const tokens = Array.from(new Set(tokenizeBilingual(text)));
     docs.push({
       id: poet.id,
       type: 'poet',
@@ -191,7 +218,9 @@ export function buildSearchIndex(): SearchDocument[] {
       thinai: 'puram',
       subtitle: `Sangam Poet · ${poet.era}`,
       searchableText: foldSearchTerm(text),
-      tokens: Array.from(new Set(tokenizeBilingual(text))),
+      tokens,
+      foldedTitle: foldSearchTerm(`${poet.name} ${poet.tamilName}`),
+      tokenSet: new Set(tokens),
     });
   }
 
@@ -202,6 +231,7 @@ export function buildSearchIndex(): SearchDocument[] {
       patron.dynasty,
       patron.biography,
     ].join(' ');
+    const tokens = Array.from(new Set(tokenizeBilingual(text)));
     docs.push({
       id: patron.id,
       type: 'patron',
@@ -210,33 +240,77 @@ export function buildSearchIndex(): SearchDocument[] {
       thinai: 'puram',
       subtitle: `Patron · ${patron.dynasty}`,
       searchableText: foldSearchTerm(text),
-      tokens: Array.from(new Set(tokenizeBilingual(text))),
+      tokens,
+      foldedTitle: foldSearchTerm(`${patron.name} ${patron.tamilName}`),
+      tokenSet: new Set(tokens),
     });
   }
 
   return docs;
 }
 
-export const SEARCH_INDEX = buildSearchIndex();
+let cachedSearchIndex: SearchDocument[] | null = null;
+function getSearchIndex(): SearchDocument[] {
+  return (cachedSearchIndex ??= buildSearchIndex());
+}
 
 const MAX_SEARCH_QUERY_LENGTH = 256;
+
+function scoreSearchDocument(
+  doc: SearchDocument,
+  queryTokens: string[],
+  aliasBoostIds: Set<string>,
+): SearchResult | null {
+  let score = aliasBoostIds.has(doc.id) ? 12 : 0;
+  const matched = new Set<string>();
+  const titleFolded =
+    doc.foldedTitle ?? foldSearchTerm(`${doc.title} ${doc.tamilTitle}`);
+  const tokenSet = doc.tokenSet;
+
+  for (const qt of queryTokens) {
+    let tokenScore = 0;
+    if (tokenSet ? tokenSet.has(qt) : doc.tokens.includes(qt)) {
+      tokenScore = 6;
+    } else if (doc.tokens.some((t) => t.startsWith(qt))) {
+      tokenScore = 4;
+    } else if (doc.searchableText.includes(qt)) {
+      tokenScore = 2.5;
+    }
+
+    if (tokenScore > 0) {
+      if (titleFolded.includes(qt)) tokenScore *= 1.8;
+      score += tokenScore;
+      matched.add(qt);
+    }
+  }
+
+  if (score > 0 && matched.size >= Math.min(1, queryTokens.length)) {
+    if (matched.size === queryTokens.length) score += 4;
+    return {
+      doc,
+      score,
+      matchedTokens: Array.from(matched),
+    };
+  }
+  return null;
+}
 
 export function searchCorpus(
   query: string,
   filterType: GraphNodeType | 'all' = 'all',
-  docs: SearchDocument[] = SEARCH_INDEX,
+  docs: SearchDocument[] = getSearchIndex(),
   limit = 24,
 ): SearchResult[] {
   const trimmed = query.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
-  const filteredDocs =
-    filterType === 'all' ? docs : docs.filter((d) => d.type === filterType);
 
   if (!trimmed) {
-    return filteredDocs.slice(0, limit).map((doc) => ({
-      doc,
-      score: 1,
-      matchedTokens: [],
-    }));
+    const out: SearchResult[] = [];
+    for (const doc of docs) {
+      if (filterType !== 'all' && doc.type !== filterType) continue;
+      out.push({ doc, score: 1, matchedTokens: [] });
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   const queryTokens = tokenizeBilingual(trimmed);
@@ -250,46 +324,77 @@ export function searchCorpus(
     }
   }
 
-  const foldedTitle = (d: SearchDocument) =>
-    foldSearchTerm(`${d.title} ${d.tamilTitle}`);
-
   const results: SearchResult[] = [];
-  for (const doc of filteredDocs) {
-    let score = 0;
-    const matched = new Set<string>();
-    const titleFolded = foldedTitle(doc);
-
-    if (aliasBoostIds.has(doc.id)) {
-      score += 12;
-    }
-
-    for (const qt of queryTokens) {
-      let tokenScore = 0;
-      if (doc.tokens.includes(qt)) {
-        tokenScore = 6;
-      } else if (doc.tokens.some((t) => t.startsWith(qt))) {
-        tokenScore = 4;
-      } else if (doc.searchableText.includes(qt)) {
-        tokenScore = 2.5;
-      }
-
-      if (tokenScore > 0) {
-        if (titleFolded.includes(qt)) tokenScore *= 1.8;
-        score += tokenScore;
-        matched.add(qt);
-      }
-    }
-
-    if (score > 0 && matched.size >= Math.min(1, queryTokens.length)) {
-      if (matched.size === queryTokens.length) score += 4;
-      results.push({
-        doc,
-        score,
-        matchedTokens: Array.from(matched),
-      });
-    }
+  for (const doc of docs) {
+    if (filterType !== 'all' && doc.type !== filterType) continue;
+    const hit = scoreSearchDocument(doc, queryTokens, aliasBoostIds);
+    if (hit) results.push(hit);
   }
 
   results.sort((a, b) => b.score - a.score);
   return results.slice(0, limit);
+}
+
+/**
+ * Single-pass search returning both capped results for `filterType` and exact
+ * uncapped counts across every entity type tab.
+ */
+export function searchCorpusWithCounts(
+  query: string,
+  filterType: GraphNodeType | 'all' = 'all',
+  docs: SearchDocument[] = getSearchIndex(),
+  limit = 24,
+): SearchCorpusWithCountsResult {
+  const counts: SearchTypeCounts = {
+    all: 0,
+    poem: 0,
+    thinai: 0,
+    place: 0,
+    karupporul: 0,
+    poet: 0,
+    patron: 0,
+  };
+  const trimmed = query.trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+  if (!trimmed) {
+    const results: SearchResult[] = [];
+    for (const doc of docs) {
+      counts.all += 1;
+      counts[doc.type] += 1;
+      if (
+        (filterType === 'all' || doc.type === filterType) &&
+        results.length < limit
+      ) {
+        results.push({ doc, score: 1, matchedTokens: [] });
+      }
+    }
+    return { results, counts };
+  }
+
+  const queryTokens = tokenizeBilingual(trimmed);
+  if (queryTokens.length === 0) return { results: [], counts };
+
+  const aliasBoostIds = new Set<string>();
+  for (const qt of queryTokens) {
+    if (Object.hasOwn(ALIAS_DICTIONARY, qt)) {
+      aliasBoostIds.add(ALIAS_DICTIONARY[qt]);
+    }
+  }
+
+  const results: SearchResult[] = [];
+  for (const doc of docs) {
+    const hit = scoreSearchDocument(doc, queryTokens, aliasBoostIds);
+    if (!hit) continue;
+    counts.all += 1;
+    counts[doc.type] += 1;
+    if (filterType === 'all' || doc.type === filterType) {
+      results.push(hit);
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score);
+  return {
+    results: results.slice(0, limit),
+    counts,
+  };
 }

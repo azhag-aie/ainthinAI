@@ -13,8 +13,15 @@ export function interpolate(
   );
 }
 
+const pluralRulesCache = new Map<Locale, Intl.PluralRules>();
+
 export function pluralCategory(locale: Locale, count: number): string {
-  return new Intl.PluralRules(locale).select(count);
+  let rules = pluralRulesCache.get(locale);
+  if (!rules) {
+    rules = new Intl.PluralRules(locale);
+    pluralRulesCache.set(locale, rules);
+  }
+  return rules.select(count);
 }
 
 /** `search.results` + 2 -> `search.results_other` (locale-aware). */

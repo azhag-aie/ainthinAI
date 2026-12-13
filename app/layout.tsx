@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     'An interactive 3D spatial-semantic explorer of classical Tamil Sangam Akam and Puram poetry, Ancient Tamilakam paleocoastlines, Tolkāppiyam poetic linting, and Just-Intonation Paṇ soundscapes.',
   referrer: 'strict-origin-when-cross-origin',
   icons: {
-    icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23F7F3EA'/%3E%3Cpolygon points='8,2 14,13.5 2,13.5' fill='%238C3B1F'/%3E%3C/svg%3E",
+    icon: [{ url: `${basePath}/logo.svg`, type: 'image/svg+xml' }],
   },
   openGraph: {
     title: 'Ainthinai — 3D Sangam Literary Atlas & Knowledge Graph',

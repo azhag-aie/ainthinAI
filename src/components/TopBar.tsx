@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -11,6 +12,12 @@ import { useI18n } from '../i18n';
 import { LanguageSwitcher } from './ui/LanguageSwitcher';
 import { ThemeSwitcher } from './ui/ThemeSwitcher';
 
+const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() ?? '';
+const basePath =
+  !rawBasePath || rawBasePath === '/'
+    ? ''
+    : `/${rawBasePath.replace(/^\/+|\/+$/g, '')}`;
+
 interface TopBarProps {
   activeDrawer: DrawerMode;
   onToggleDrawer: (drawer: DrawerMode) => void;
@@ -22,7 +29,7 @@ interface TopBarProps {
  * Strict 3-zone Top Bar Contract:
  * [Single-element Brand Wordmark] — [concise nav links] — [1 primary action]
  */
-export function TopBar({
+export const TopBar = memo(function TopBar({
   activeDrawer,
   onToggleDrawer,
   onOpenFeaturedVerse,
@@ -55,9 +62,15 @@ export function TopBar({
           e.preventDefault();
           onToggleDrawer('none');
         }}
-        className="font-display shrink-0 whitespace-nowrap text-base font-semibold tracking-tight text-ink min-[360px]:text-lg sm:text-2xl"
+        className="font-display flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-semibold tracking-tight text-ink min-[360px]:text-lg sm:text-2xl"
       >
-        Ainthinai
+        <img
+          src={`${basePath}/logo.svg`}
+          alt=""
+          aria-hidden="true"
+          className="h-7 w-7 rounded-sm object-cover"
+        />
+        <span>Ainthinai</span>
       </a>
 
       {/* Zone 2: Concise navigation links (icon-compact on <640px) */}
@@ -108,4 +121,4 @@ export function TopBar({
       </div>
     </header>
   );
-}
+});

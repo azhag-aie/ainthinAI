@@ -140,6 +140,7 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
     ref,
   ) {
     const mountRef = useRef<HTMLDivElement | null>(null);
+    const viewportWidthRef = useRef(1024);
     const { t } = useI18n();
     const { resolvedTheme } = useTheme();
     const [contextLost, setContextLost] = useState(false);
@@ -276,9 +277,10 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
       renderer.shadowMap.enabled = !isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-      const width = container.clientWidth || window.innerWidth;
-      const height = container.clientHeight || window.innerHeight;
-      renderer.setSize(width, height);
+      let cachedWidth = container.clientWidth || window.innerWidth;
+      let cachedHeight = container.clientHeight || window.innerHeight;
+      viewportWidthRef.current = window.innerWidth;
+      renderer.setSize(cachedWidth, cachedHeight);
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
@@ -297,7 +299,12 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
       scene.environment = envTexture;
       pmrem.dispose();
 
-      const camera = new THREE.PerspectiveCamera(44, width / height, 0.4, 240);
+      const camera = new THREE.PerspectiveCamera(
+        44,
+        cachedWidth / cachedHeight,
+        0.4,
+        240,
+      );
       camera.position.set(14, 28, 32);
 
       const controls = new OrbitControls(camera, renderer.domElement);
@@ -374,8 +381,8 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
         if (now - lastLabelUpdate < 90) return;
         lastLabelUpdate = now;
 
-        const w = container.clientWidth || window.innerWidth;
-        const h = container.clientHeight || window.innerHeight;
+        const w = cachedWidth;
+        const h = cachedHeight;
         const nextLabels: ProjectedLabel[] = [];
         const eng = engineRef.current;
         if (!eng) return;
@@ -853,19 +860,26 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
 
       const handleResize = () => {
         if (!container) return;
-        const w = container.clientWidth || window.innerWidth;
-        const h = container.clientHeight || window.innerHeight;
-        camera.aspect = w / h;
+        cachedWidth = container.clientWidth || window.innerWidth;
+        cachedHeight = container.clientHeight || window.innerHeight;
+        viewportWidthRef.current = window.innerWidth;
+        camera.aspect = cachedWidth / cachedHeight;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        renderer.setSize(cachedWidth, cachedHeight);
         requestRender();
       };
       window.addEventListener('resize', handleResize);
+      const resizeObserver =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(handleResize)
+          : null;
+      resizeObserver?.observe(container);
 
       return () => {
         disposed = true;
         window.cancelAnimationFrame(frameId);
         window.clearTimeout(frameId);
+        resizeObserver?.disconnect();
         window.removeEventListener('resize', handleResize);
         controls.removeEventListener('start', onControlStart);
         controls.removeEventListener('change', onControlChange);
@@ -1020,7 +1034,7 @@ const Viewport3DImpl = forwardRef<Viewport3DHandle, Viewport3DProps>(
           <div
             className="pointer-events-none absolute z-20 max-w-xs border border-line-strong bg-surface-elevated px-3 py-2 shadow-[var(--shadow-card)]"
             style={{
-              left: Math.min(hovered.x + 14, window.innerWidth - 280),
+              left: Math.min(hovered.x + 14, viewportWidthRef.current - 280),
               top: Math.max(hovered.y - 68, 72),
             }}
           >

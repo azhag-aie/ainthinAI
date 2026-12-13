@@ -184,8 +184,13 @@ export function buildKnowledgeGraphScene(
   const edgeCount = KNOWLEDGE_GRAPH.edges.length;
   const edgePositions = new Float32Array(edgeCount * 2 * 3);
   const edgeColors = new Float32Array(edgeCount * 2 * 3);
+  const edgePairKeys = new Array<string>(edgeCount);
 
   KNOWLEDGE_GRAPH.edges.forEach((edge, i) => {
+    edgePairKeys[i] =
+      edge.source < edge.target
+        ? `${edge.source}--${edge.target}`
+        : `${edge.target}--${edge.source}`;
     const src = KNOWLEDGE_GRAPH.nodeMap[edge.source];
     const tgt = KNOWLEDGE_GRAPH.nodeMap[edge.target];
     if (!src || !tgt) return;
@@ -239,18 +244,19 @@ export function buildKnowledgeGraphScene(
     lastLens = lens;
     lastSelectedId = selectedNodeId;
     lastPathIds = highlightedPathIds;
-    const pathEdgePairs = new Set<string>();
-    for (let i = 0; i < highlightedPathIds.length - 1; i++) {
-      const pair = [highlightedPathIds[i], highlightedPathIds[i + 1]]
-        .sort()
-        .join('--');
-      pathEdgePairs.add(pair);
+    const hasPath = highlightedPathIds.length > 0;
+    const pathEdgePairs = hasPath ? new Set<string>() : null;
+    if (pathEdgePairs) {
+      for (let i = 0; i < highlightedPathIds.length - 1; i++) {
+        const a = highlightedPathIds[i];
+        const b = highlightedPathIds[i + 1];
+        pathEdgePairs.add(a < b ? `${a}--${b}` : `${b}--${a}`);
+      }
     }
 
     const colAttr = edgeGeom.attributes.color as THREE.BufferAttribute;
     KNOWLEDGE_GRAPH.edges.forEach((edge, i) => {
-      const pairKey = [edge.source, edge.target].sort().join('--');
-      const isOnPath = pathEdgePairs.has(pairKey);
+      const isOnPath = pathEdgePairs ? pathEdgePairs.has(edgePairKeys[i]) : false;
       const isConnectedToSelected =
         selectedNodeId !== null &&
         (edge.source === selectedNodeId || edge.target === selectedNodeId);
@@ -278,10 +284,10 @@ export function buildKnowledgeGraphScene(
     colAttr.needsUpdate = true;
 
     // Emphasize selected node & active lens participants via instance scaling/tint
-    const pathSet = new Set(highlightedPathIds);
+    const pathSet = hasPath ? new Set(highlightedPathIds) : null;
     for (const [nodeId, info] of nodeToInstance.entries()) {
       const isSelected = nodeId === selectedNodeId;
-      const isInPath = pathSet.has(nodeId);
+      const isInPath = pathSet ? pathSet.has(nodeId) : false;
       const baseScale = getNodeScale(info.node);
       const scaleMul = isSelected ? 1.48 : isInPath ? 1.3 : 1.0;
 

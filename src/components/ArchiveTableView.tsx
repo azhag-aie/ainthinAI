@@ -29,32 +29,52 @@ export function ArchiveTableView({
   const [thinaiFilter, setThinaiFilter] = useState<'all' | ThinaiId>('all');
   const [query, setQuery] = useState('');
 
+  const poemHaystacks = useMemo(
+    () =>
+      FLAGSHIP_POEMS.map((p) => ({
+        poem: p,
+        hay: foldSearchTerm(
+          `${p.work} ${p.poemNumber} ${p.title} ${p.titleTamil} ${p.moolam.join(' ')} ${POET_MAP[p.poetId]?.name ?? ''}`,
+        ),
+      })),
+    [],
+  );
+
+  const placeHaystacks = useMemo(
+    () =>
+      SANGAM_GAZETTEER.map((pl) => ({
+        place: pl,
+        hay: foldSearchTerm(
+          `${pl.label} ${pl.tamilName} ${pl.classicalNames} ${pl.dynasty} ${pl.archaeologyNote}`,
+        ),
+      })),
+    [],
+  );
+
   const filteredPoems = useMemo(() => {
     const q = foldSearchTerm(query.trim());
-    return FLAGSHIP_POEMS.filter((p) => {
+    const out = [];
+    for (const entry of poemHaystacks) {
+      const p = entry.poem;
       if (divisionFilter !== 'all' && p.corpusDivision !== divisionFilter) {
-        return false;
+        continue;
       }
-      if (thinaiFilter !== 'all' && p.thinai !== thinaiFilter) return false;
-      if (!q) return true;
-      const hay = foldSearchTerm(
-        `${p.work} ${p.poemNumber} ${p.title} ${p.titleTamil} ${p.moolam.join(' ')} ${POET_MAP[p.poetId]?.name ?? ''}`,
-      );
-      return hay.includes(q);
-    });
-  }, [divisionFilter, thinaiFilter, query]);
+      if (thinaiFilter !== 'all' && p.thinai !== thinaiFilter) continue;
+      if (!q || entry.hay.includes(q)) out.push(p);
+    }
+    return out;
+  }, [poemHaystacks, divisionFilter, thinaiFilter, query]);
 
   const filteredPlaces = useMemo(() => {
     const q = foldSearchTerm(query.trim());
-    return SANGAM_GAZETTEER.filter((pl) => {
-      if (thinaiFilter !== 'all' && pl.thinai !== thinaiFilter) return false;
-      if (!q) return true;
-      const hay = foldSearchTerm(
-        `${pl.label} ${pl.tamilName} ${pl.classicalNames} ${pl.dynasty} ${pl.archaeologyNote}`,
-      );
-      return hay.includes(q);
-    });
-  }, [thinaiFilter, query]);
+    const out = [];
+    for (const entry of placeHaystacks) {
+      const pl = entry.place;
+      if (thinaiFilter !== 'all' && pl.thinai !== thinaiFilter) continue;
+      if (!q || entry.hay.includes(q)) out.push(pl);
+    }
+    return out;
+  }, [placeHaystacks, thinaiFilter, query]);
 
   const rowCount = tab === 'poems' ? filteredPoems.length : filteredPlaces.length;
 

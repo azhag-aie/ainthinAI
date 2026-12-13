@@ -1,3 +1,5 @@
+<img src="public/logo.svg" alt="AInthinAI Logo" width="180" />
+
 # Ainthinai
 
 An interactive 3D spatial-semantic explorer of classical Tamil Sangam poetry, Ancient Tamilakam geography, and Tolkāppiyam poetics.

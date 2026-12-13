@@ -159,5 +159,3 @@ export const SCENE_THEMES: Record<ThemeId, SceneThemePalette> = {
 export function getSceneTheme(theme: ThemeId): SceneThemePalette {
   return SCENE_THEMES[theme];
 }
-
-export const SCENE_COLORS = SCENE_THEMES.paper;

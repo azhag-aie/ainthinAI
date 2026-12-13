@@ -27,6 +27,23 @@ export interface HubNodeMetric {
   degree: number;
 }
 
+type AdjacencyList = Record<string, { neighbor: string; edge: GraphEdge }[]>;
+
+const adjacencyCache = new WeakMap<KnowledgeGraphData, AdjacencyList>();
+
+function getAdjacency(graph: KnowledgeGraphData): AdjacencyList {
+  let adj = adjacencyCache.get(graph);
+  if (adj) return adj;
+  adj = Object.create(null) as AdjacencyList;
+  for (const node of graph.nodes) adj[node.id] = [];
+  for (const edge of graph.edges) {
+    adj[edge.source]?.push({ neighbor: edge.target, edge });
+    adj[edge.target]?.push({ neighbor: edge.source, edge });
+  }
+  adjacencyCache.set(graph, adj);
+  return adj;
+}
+
 /**
  * Unweighted BFS shortest path between any two entities in the knowledge graph.
  */
@@ -42,19 +59,15 @@ export function findShortestPath(
     return { found: true, nodeIds: [startId], edges: [], hops: 0 };
   }
 
-  const adj: Record<string, { neighbor: string; edge: GraphEdge }[]> = {};
-  for (const node of graph.nodes) adj[node.id] = [];
-  for (const edge of graph.edges) {
-    adj[edge.source]?.push({ neighbor: edge.target, edge });
-    adj[edge.target]?.push({ neighbor: edge.source, edge });
-  }
+  const adj = getAdjacency(graph);
 
   const visited = new Set<string>([startId]);
   const parent = new Map<string, { prev: string; edge: GraphEdge }>();
   const queue: string[] = [startId];
+  let head = 0;
 
-  while (queue.length > 0) {
-    const curr = queue.shift()!;
+  while (head < queue.length) {
+    const curr = queue[head++];
     if (curr === targetId) break;
     for (const item of adj[curr] ?? []) {
       if (!visited.has(item.neighbor)) {
@@ -139,11 +152,22 @@ export function computeAnthologyProfiles(
 export function computeOverallThinaiCounts(
   poems: PoemRecord[] = FLAGSHIP_POEMS,
 ): { thinai: ThinaiId; count: number; ratio: number }[] {
+  const counts: Record<ThinaiId, number> = {
+    kurinji: 0,
+    mullai: 0,
+    marutam: 0,
+    neytal: 0,
+    palai: 0,
+  };
+  for (const p of poems) {
+    counts[p.thinai] += 1;
+  }
   const total = poems.length || 1;
-  return THINAI_ORDER.map((t) => {
-    const count = poems.filter((p) => p.thinai === t).length;
-    return { thinai: t, count, ratio: count / total };
-  });
+  return THINAI_ORDER.map((t) => ({
+    thinai: t,
+    count: counts[t],
+    ratio: counts[t] / total,
+  }));
 }
 
 export function getTopCentralityHubs(
