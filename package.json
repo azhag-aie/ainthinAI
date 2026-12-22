@@ -13,7 +13,7 @@
     "test": "tsx --test src/engine/engines.test.ts src/i18n/i18n.test.ts src/theme/theme.test.ts"
   },
   "dependencies": {
-    "lucide-react": "^0.546.0",
+    "lucide-react": "^1.94.0",
     "next": "^16.5.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
